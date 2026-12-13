@@ -20,7 +20,7 @@ npx wrangler secret put GEMINI_KEY      # Google AI Studio 키 입력
 ## 동작
 
 - `GET /analysis?ids=a,b,c` 저장된 분석을 돌려줌 (한 번에 50곡까지)
-- `GET /analyses.csv` 전체 분석을 표로 (구글 시트 `=IMPORTDATA("https://digging-api.shinnarag.workers.dev/analyses.csv")`)
+- `GET /analyses.csv` 전체 분석을 표로. 구글 시트는 `sheet-refresh.gs`를 시트의 Apps Script에 붙여 넣고 `setup`을 한 번 실행하면 15분마다 자동으로 새로 받아요 (IMPORTDATA는 몇 시간씩 늦을 수 있어요)
 - `GET /pool` 플레이리스트를 만들 때 쓰는 분석 묶음 (최근 3,000곡, 10분 캐시)
 - `POST /artist`, `GET /artists` 사용자가 넣거나 보관한 곡의 아티스트를 모아 자동 완성에 씀 (직접 넣은 이름은 2명 이상일 때부터 보임)
 - `POST /analyze {"id":"유튜브 영상 id"}` 저장된 게 없으면 제미나이로 분석해 저장
