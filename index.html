@@ -55,9 +55,10 @@ h2{font-size:clamp(26px,7.6vw,34px);font-weight:800;line-height:1.15;letter-spac
 #shade svg{height:96px;overflow:visible;stroke:none}
 #shade.pop svg{animation:pop .5s ease-out}
 @keyframes pop{40%{transform:scale(1.35)}}
-.prog{height:3px;border-radius:2px;background:var(--faint);overflow:hidden;flex:none}
-#prog{display:block;height:100%;width:0;background:var(--ink);border-radius:2px;transition:width .5s linear}
-.ctl{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 4px;flex:none}
+.tm{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-top:16px;font-size:11px;font-weight:600;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
+.prog{height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+#prog{display:block;height:100%;width:0;background:#fff;border-radius:2px;transition:width .5s linear;box-shadow:0 0 10px rgba(255,255,255,.5)}
+.ctl{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 4px;flex:none}
 .ctl button{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--faint)}
 .ctl svg{width:24px}
 #pp{width:72px;height:72px;background:#fff;color:#111}
@@ -173,6 +174,7 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
       <div class="info">
         <h2 id="title">곡을 찾는 중…</h2>
         <p id="artist"></p>
+        <div class="tm" aria-hidden="true"><span id="tcur">0:00</span><div class="prog"><i id="prog"></i></div><span id="tdur">0:00</span></div>
         <p id="hint"><span>← 넘기기</span><span>꾹 누르거나 밀어서 보관 →</span></p>
       </div>
       <div id="shade"><svg viewBox="0 0 24 24">
@@ -181,7 +183,6 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
         <path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z" style="fill:var(--heart)" clip-path="url(#fill)"/>
       </svg></div>
     </div>
-    <div class="prog"><i id="prog"></i></div>
     <div class="ctl">
       <button id="skip" aria-label="넘기기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <button id="pp" aria-label="재생"><svg viewBox="0 0 24 24"><path id="pi" d="M8 5v14l11-7z"/></svg></button>
@@ -412,7 +413,7 @@ function load(t){
  let h=0;for(const ch of t.id)h=(h*31+ch.charCodeAt(0))%360;
  document.documentElement.style.setProperty('--bg',`hsl(${h} 30% 12%)`);
  $('#bg').style.backgroundImage=$('#art').style.backgroundImage=`url(https://i.ytimg.com/vi/${encodeURIComponent(t.id)}/mqdefault.jpg)`;
- $('#prog').style.width=0;
+ $('#prog').style.width=0;$('#tcur').textContent=$('#tdur').textContent='0:00';
  $('#title').textContent=t.title;$('#artist').textContent=t.artist;mark();
  card.style.transition='none';card.style.transform='';card.style.opacity='';stamp(0);
  card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
@@ -544,7 +545,8 @@ $('#keep').onclick=()=>{
 };
 setInterval(()=>{
  if(!ready||!player.getDuration)return;
- const d=player.getDuration();if(d>0)$('#prog').style.width=Math.min(100,player.getCurrentTime()/d*100)+'%';
+ const d=player.getDuration(),c=player.getCurrentTime(),f=x=>(x/60|0)+':'+String(x%60|0).padStart(2,'0');
+ if(d>0){$('#prog').style.width=Math.min(100,c/d*100)+'%';$('#tcur').textContent=f(c);$('#tdur').textContent=f(d)}
 },500);
 
 /* 보관함 (유튜브에서 온 글자는 모두 textContent로만 넣음) */
