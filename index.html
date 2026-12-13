@@ -95,7 +95,21 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:4px 0 6px;line-he
 .pls small,.pnote{display:block;margin:0 2px;font-size:13px;color:var(--dim)}
 .mos.big{width:min(62vw,240px);margin:4px auto 18px;border-radius:22px}
 #pl h1,#plm{text-align:center}
-.plist li{display:block}
+#pl:not(.ed) #plmenu{display:none}
+.plist li{display:flex;align-items:center;gap:4px;border-radius:14px}
+.plist li>button:first-of-type{flex:1;min-width:0}
+.top .sp{flex:1}
+#plset{color:var(--dim)}#plset[aria-expanded=true]{color:#fff}
+#plmenu{position:relative;display:flex;flex-direction:column;align-items:flex-end;margin:-6px -4px 6px;gap:2px}
+#plmenu button{min-height:40px;padding:0 12px;font-size:14px;color:var(--dim);border-radius:12px}
+#plmenu button.dn{color:var(--heart)}
+.plist .hd,.plist .rm{flex:none;width:40px;height:44px;display:grid;place-items:center;padding:0;color:var(--dim)}
+.plist .hd{cursor:grab;touch-action:none;opacity:.55}
+.plist .hd svg,.plist .rm svg{width:20px}
+.plist .rm{color:var(--heart);display:none}
+#pl.edit .plist .rm{display:grid}
+.plist li.drag{position:relative;z-index:2;background:#1b1d24;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:grabbing}
+.plist li.drag .hd{cursor:grabbing;opacity:1}
 .plist button{width:100%;display:flex;align-items:center;gap:13px;padding:8px 0;text-align:left}
 .plist img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:#000}
 .plist b{display:block;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -157,8 +171,6 @@ input{font:inherit;font-size:16px;color:inherit;background:var(--faint);border:1
 ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-height:1.7}
 #colbar{flex:none;display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:6px 6px 6px 16px;border-radius:18px;background:var(--faint);font-size:14px}
 #colbar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-#colbar .cp{flex:none;width:60px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
-#colbar .cp i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
 #colbar small{flex:none;color:var(--dim);font-weight:700;font-size:13px}
 #colbar button{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--dim)}
 #colbar svg{width:18px}
@@ -254,7 +266,7 @@ body{min-width:240px}
   </header>
 
   <main id="discover">
-    <div id="colbar" hidden><b id="coln"></b><span class="cp"><i id="colp"></i></span><small id="colc"></small><button id="colx" aria-label="모음집 모으기 멈추기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="colbar" hidden><b id="coln"></b><small id="colc"></small><button id="colx" aria-label="모음집 모으기 멈추기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="stage">
     <div class="gauge" id="gl" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
     <div id="card" tabindex="0" role="group" aria-label="지금 곡. 오른쪽으로 끌면 보관, 왼쪽으로 끌면 제외">
@@ -331,14 +343,14 @@ body{min-width:240px}
   </main>
 
   <main id="pl" hidden>
-    <div class="top"><a href="#library" aria-label="보관함으로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a></div>
+    <div class="top"><a href="#library" aria-label="보관함으로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><i class="sp"></i><button id="plset" aria-label="모음집 관리" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+    <div id="plmenu"><button id="pledit">곡 빼기</button><button id="pldel" class="dn">모음집 지우기</button></div>
     <div id="plcv" class="mos big"></div>
     <h1 id="pln"></h1>
     <p class="note" id="plm"></p>
     <button class="btn wide" id="plgo">처음부터 재생</button>
     <button class="btn wide" id="plcol" hidden>이어서 모으기</button>
     <ul id="plist" class="plist"></ul>
-    <button class="ghost" id="pldel" hidden>이 모음집 지우기</button>
   </main>
 
   <main id="key" hidden>
@@ -714,7 +726,7 @@ function el(tag,props,...kids){const n=Object.assign(document.createElement(tag)
 function lib(){
  $('#libn').textContent=S.saved.length?S.saved.length+'곡':'';
  const cs=$('#cols');cs.textContent='';$('#colw').hidden=!S.cols.length;
- cs.append(...S.cols.map(c=>{const m=el('div',{className:'mos'});mosaic(m,c.songs);return el('button',{onclick:()=>{PL={name:c.name,sub:c.done?'내 모음집':'모으는 중',songs:c.songs,col:c.id};location.hash='pl'}},m,el('b',{textContent:c.name}),el('small',{textContent:c.done?c.songs.length+'곡':c.songs.length+'/'+COLN+' 모으는 중'}))}));
+ cs.append(...S.cols.map(c=>{const m=el('div',{className:'mos'});mosaic(m,c.songs);return el('button',{onclick:()=>{PL={name:c.name,sub:'내 모음집',songs:c.songs,col:c.id};location.hash='pl'}},m,el('b',{textContent:c.name}),el('small',{textContent:c.songs.length+'곡'}))}));
  const box=$('#list');box.textContent='';
  if(!S.saved.length){$('#plw').hidden=$('#savh').hidden=true;box.append(el('p',{className:'empty',textContent:'아직 보관한 곡이 없어요. 마음에 드는 곡을 오른쪽으로 밀거나 꾹 눌러 담아 보세요.'}));return}
  box.append(el('div',{className:'feed'},...S.saved.map(t=>{
@@ -778,12 +790,17 @@ function lists(){
 function plView(){
  if(!PL){location.hash='library';return}
  const p=PL,c=p.col&&S.cols.find(x=>x.id===p.col);
+ if(plView.p!==p){plView.p=p;PLM=PLE=false}
  mosaic($('#plcv'),p.songs);$('#pln').textContent=p.name;
  const a=p.songs.filter(x=>isSaved(x)).length;
- $('#plm').textContent=c?p.songs.length+'곡 · '+(c.done?'내 모음집':COLN+'곡이면 완성'):p.songs.length+'곡 · 담은 곡 '+a+' · 새 곡 '+(p.songs.length-a);
- $('#plgo').hidden=!p.songs.length;$('#plcol').hidden=!(c&&!c.done);$('#pldel').hidden=!c;
+ $('#plm').textContent=c?p.songs.length+'곡 · 내 모음집'+(c.done?' · 꽉 참':''):p.songs.length+'곡 · 담은 곡 '+a+' · 새 곡 '+(p.songs.length-a);
+ $('#plgo').hidden=!p.songs.length;$('#plcol').hidden=!(c&&!c.done);$('#plset').hidden=!c;
+ $('#pl').classList.toggle('ed',!!(c&&PLM));$('#pl').classList.toggle('edit',!!(c&&PLE));$('#plset').setAttribute('aria-expanded',String(!!(c&&PLM)));$('#pledit').textContent=PLE?'곡 빼기 끝내기':'곡 빼기';
  const ul=$('#plist');ul.textContent='';
- ul.append(...p.songs.map((x,i)=>el('li',{},el('button',{onclick:()=>playFrom(i)},cover(x.id),el('span',{},el('b',{textContent:x.title}),el('small',{textContent:x.artist})),c?'':isSaved(x)?el('i',{textContent:'♥'}):el('i',{className:'nw',textContent:'새 곡'})))));
+ ul.append(...p.songs.map((x,i)=>{const li=el('li',{},el('button',{onclick:()=>playFrom(p.songs.indexOf(x))},cover(x.id),el('span',{},el('b',{textContent:x.title}),el('small',{textContent:x.artist})),c?'':isSaved(x)?el('i',{textContent:'♥'}):el('i',{className:'nw',textContent:'새 곡'})));li.dataset.id=x.id;
+  if(c){const rm=el('button',{className:'rm',title:'빼기',onclick:()=>colRemove(c,x)});rm.setAttribute('aria-label',x.title+' 모음집에서 빼기');rm.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg>';
+   const hd=el('button',{className:'hd',title:'끌어서 순서 바꾸기'});hd.setAttribute('aria-label',x.title+' 순서 바꾸기, 위아래 화살표');hd.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';dragRow(hd,li,c);li.prepend(rm);li.append(hd)}
+  return li}));
  if(!c&&!p.wide)widen(p).then(n=>{if(n&&PL===p&&location.hash==='#pl')plView()});
 }
 /* 보관함에 없는 곡 섞기: 플레이리스트 곡들의 분석에서 나온 '비슷한 곡 검색어'로 유튜브를 검색해 담지 않은 곡을 채움.
@@ -820,13 +837,56 @@ function rpUI(){const m=S.rp||'all',b=$('#rp');b.classList.toggle('on',m!=='off'
 $('#rp').onclick=()=>{const m=S.rp||'all';S.rp=m==='all'?'one':m==='one'?'off':'all';store();rpUI();toast(RPN[S.rp])};
 rpUI();
 $('#plcol').onclick=()=>{const c=S.cols.find(x=>x.id===PL?.col);if(c)colStart(c.name,c.q)};
+/* 모음집 관리: 위쪽 톱니를 누르면 '곡 빼기'와 '모음집 지우기'가 나옴. 순서는 곡 오른쪽 ≡ 를 잡고 끌어서 바꿈 */
+let PLM=false,PLE=false;
+$('#plset').onclick=()=>{PLM=!PLM;if(!PLM)PLE=false;plView()};
+$('#pledit').onclick=()=>{PLE=!PLE;plView()};
+function colSync(c){   /* 지금 이 모음집을 듣고 있으면 바뀐 순서·곡을 다음 곡 목록에 반영 */
+ if(QN!==c.name||!LIST.length)return;
+ const to=x=>({id:x.id,title:x.title,artist:x.artist,seed:''});LIST=c.songs.map(to);
+ const k=cur?LIST.findIndex(x=>x.id===cur.id):-1;Q=LIST.slice(k+1);
+}
+function colRemove(c,x){
+ c.songs=c.songs.filter(y=>y.id!==x.id);if(PL&&PL.col===c.id)PL.songs=c.songs;
+ if(c.done&&c.songs.length<COLN)c.done=false;
+ store();colSync(c);colBar();plView();toast('모음집에서 뺐어요 · 보관함에는 남아 있어요');
+}
+function colOrder(c,ids){
+ const m=new Map(c.songs.map(x=>[x.id,x]));c.songs=ids.map(i=>m.get(i)).filter(Boolean);
+ if(PL&&PL.col===c.id)PL.songs=c.songs;store();colSync(c);mosaic($('#plcv'),c.songs);
+}
+function dragRow(hd,li,c){
+ let d=null;
+ hd.addEventListener('pointerdown',e=>{
+  if(e.button)return;e.preventDefault();hd.setPointerCapture(e.pointerId);
+  d={id:e.pointerId,y:e.clientY,ul:li.parentNode};li.classList.add('drag');
+ });
+ hd.addEventListener('pointermove',e=>{
+  if(!d||e.pointerId!==d.id)return;
+  li.style.transform='translateY('+(e.clientY-d.y)+'px)';
+  const r=li.getBoundingClientRect(),mid=r.top+r.height/2;
+  const prev=li.previousElementSibling,next=li.nextElementSibling;
+  if(prev){const p=prev.getBoundingClientRect();if(mid<p.top+p.height/2){const t=r.top;d.ul.insertBefore(li,prev);d.y+=li.getBoundingClientRect().top-t;li.style.transform='translateY('+(e.clientY-d.y)+'px)';return}}
+  if(next){const n=next.getBoundingClientRect();if(mid>n.top+n.height/2){const t=r.top;d.ul.insertBefore(next,li);d.y+=li.getBoundingClientRect().top-t;li.style.transform='translateY('+(e.clientY-d.y)+'px)'}}
+ });
+ const end=e=>{if(!d||e.pointerId!==d.id)return;const ul=d.ul;d=null;li.classList.remove('drag');li.style.transform='';colOrder(c,[...ul.children].map(n=>n.dataset.id))};
+ hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+ hd.addEventListener('keydown',e=>{   /* 키보드로도: ↑↓ 로 한 칸씩 */
+  const ul=li.parentNode;
+  if(e.key==='ArrowUp'&&li.previousElementSibling){e.preventDefault();ul.insertBefore(li,li.previousElementSibling)}
+  else if(e.key==='ArrowDown'&&li.nextElementSibling){e.preventDefault();ul.insertBefore(li.nextElementSibling,li)}
+  else return;
+  hd.focus();colOrder(c,[...ul.children].map(n=>n.dataset.id));
+ });
+}
 $('#pldel').onclick=()=>{
- if(!confirm('이 모음집을 지울까요? 담은 곡은 보관함에 남아요'))return;
+ if(!confirm('이 모음집을 지울까요? 담은 곡은 보관함에 남아요'))return;PLM=PLE=false;
  S.cols=S.cols.filter(x=>x.id!==PL.col);if(S.colOn===PL.col)S.colOn='';store();colBar();mark();toast('모음집을 지웠어요');location.hash='library';
 };
 
 /* 주제 모음집: 주제를 고르거나 직접 쓰면, 그 주제로 찾은 곡만 카드로 넘기며 10곡을 모아 완성 */
-const COLN=10;
+const COLN=100;   /* 모음집 최대 곡 수 (화면에는 안 보이고, 꽉 차면 알려 줌) */
+S.cols.forEach(c=>{if(c.done&&c.songs.length<COLN)c.done=false});   /* 예전에 10곡으로 완성된 모음집도 계속 모을 수 있게 */
 const THEMES={
  '비 오는 날 창가':['창밖을 보며 듣는',['rainy day acoustic ballad','비 오는 날 감성 발라드'],'#243447,#6c7f95'],
  '새벽 드라이브':['불 꺼진 도로 위에서',['night drive city pop','synthwave night drive'],'#0f3b5f,#d9613a'],
@@ -840,7 +900,7 @@ const THEMES={
 const colNow=()=>S.cols.find(c=>c.id===S.colOn&&!c.done)||null;
 function colBar(){
  const c=colNow();$('#colbar').hidden=!c;if(!c)return;
- $('#coln').textContent=c.name;$('#colc').textContent=c.songs.length+'/'+COLN;$('#colp').style.width=c.songs.length/COLN*100+'%';
+ $('#coln').textContent=c.name;$('#colc').textContent=c.songs.length+'곡';
 }
 async function colStart(name,q){
  name=String(name).trim().slice(0,40);if(!name)return;
@@ -889,16 +949,16 @@ function colAdd(t){
  const c=colNow();if(!c)return'';
  if(c.songs.some(x=>same(x,t)))return'이미 이 모음집에 있어요';
  c.songs.push({id:t.id,title:t.title,artist:t.artist});
- if(c.songs.length<COLN){store();colBar();return c.name+'에 담았어요 · '+c.songs.length+'/'+COLN}
+ if(c.songs.length<COLN){store();colBar();return c.name+'에 담았어요'}
  c.done=true;S.colOn='';store();colBar();
  PL={name:c.name,sub:'내 모음집',songs:c.songs,col:c.id};{const to=x=>({id:x.id,title:x.title,artist:x.artist,seed:''});LIST=c.songs.map(to);Q=LIST.slice();QN=c.name}   /* 완성하면 바로 1번 곡부터 이어 듣기 (목록 반복이면 계속 돌아감) */
- return c.name+' 모음집 완성 · 처음부터 이어서 들어요';
+ return c.name+' 모음집이 꽉 찼어요 · 처음부터 이어서 들어요';
 }
 function themes(){
  const p=$('#tps');p.textContent='';
  p.append(...Object.keys(THEMES).map(k=>{const b=el('button',{onclick:()=>colStart(k,THEMES[k][1])},el('b',{textContent:k}),el('small',{textContent:THEMES[k][0]}));b.style.setProperty('--g',grad(THEMES[k][2]));return b}));
  const open=S.cols.filter(c=>!c.done),m=$('#tmine');m.textContent='';$('#tmh').hidden=!open.length;
- m.append(...open.map(c=>el('button',{textContent:c.name+'  '+c.songs.length+'/'+COLN,onclick:()=>colStart(c.name,c.q)})));
+ m.append(...open.map(c=>el('button',{textContent:c.name+'  '+c.songs.length+'곡',onclick:()=>colStart(c.name,c.q)})));
 }
 $('#tf').onsubmit=e=>{e.preventDefault();const v=$('#tin').value.trim().slice(0,40);if(!v)return;$('#tin').value='';colStart(v,[v,v+' 노래'])};   /* 서버 변환이 안 될 때만 쓰는 예비 검색어 */
 $('#colx').onclick=()=>{S.colOn='';store();colBar();mark();toast('모으던 모음집은 보관함에 남겨 둘게요')};
