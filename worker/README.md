@@ -8,8 +8,9 @@ Cloudflare Worker + D1. 곡 분석을 한곳에 저장해서 모든 사용자가
 ```sh
 cd worker
 npx wrangler login
-npx wrangler d1 create digging          # 나온 database_id를 wrangler.toml에 붙여 넣기
-npx wrangler d1 execute digging --remote --file schema.sql
+# (D1 digging은 만들어 두었고 표도 만들어 둠. 아래 두 줄은 처음 만들 때만)
+# npx wrangler d1 create digging
+# npx wrangler d1 execute digging --remote --file schema.sql
 npx wrangler secret put GEMINI_KEY      # Google AI Studio 키 입력
 npx wrangler deploy                     # https://digging-api.<계정>.workers.dev 주소가 나옴
 ```

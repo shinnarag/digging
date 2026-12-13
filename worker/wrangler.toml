@@ -11,6 +11,6 @@ DAILY_LIMIT = "200"
 [[d1_databases]]
 binding = "DB"
 database_name = "digging"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "15585403-3d99-4e30-af12-0ac1413a362a"
 
 # 제미나이 키는 여기 쓰지 말고: npx wrangler secret put GEMINI_KEY
