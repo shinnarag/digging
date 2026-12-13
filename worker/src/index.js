@@ -1,6 +1,7 @@
 /* digging 곡 분석 서버
    GET  /analysis?ids=a,b,c  저장된 분석을 돌려줌 (최대 50곡)
    POST /analyze {id}        없으면 제미나이로 분석해서 저장하고 돌려줌
+   GET  /analyses.csv        전체 분석 표 (구글 시트에서 불러오기용, 읽기 전용)
    제미나이 키는 Worker 비밀값 GEMINI_KEY 에만 둠 */
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const MODEL = 'gemini-flash-latest';
@@ -50,12 +51,28 @@ export default {
           .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), meta.title, meta.artist, MODEL, Date.now()).run();
         return json(res);
       }
+      if (req.method === 'GET' && url.pathname === '/analyses.csv') {
+        const { results } = await env.DB.prepare('SELECT id, title, artist, tags, queries, created_at FROM analyses ORDER BY created_at DESC LIMIT 5000').all();
+        const rows = [['분석일', '곡', '아티스트', '태그', '비슷한 곡 검색어', '유튜브']];
+        for (const r of results) rows.push([kst(r.created_at), r.title || '', r.artist || '', JSON.parse(r.tags).join(' · '), JSON.parse(r.queries).join(' / '), 'https://www.youtube.com/watch?v=' + r.id]);
+        return new Response(rows.map(row => row.map(csv).join(',')).join('\r\n') + '\r\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'max-age=300' } });
+      }
       return json({ error: 'not found' }, 404);
     } catch (e) {
       return json({ error: String(e && e.message || e).slice(0, 200) }, 500);
     }
   },
 };
+
+/* 표 보기용 (구글 시트 IMPORTDATA). 수식으로 읽히지 않게 = + - @ 로 시작하는 글자 앞에 공백을 둠 */
+function csv(v) {
+  let t = String(v ?? '').replace(/[\r\n]+/g, ' ');
+  if (/^[=+\-@]/.test(t)) t = ' ' + t;
+  return /[",]/.test(t) || t !== t.trim() ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function kst(ms) {
+  return new Date(ms + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+}
 
 /* 곡 제목과 채널은 브라우저가 보낸 값 대신 유튜브에서 직접 받음 */
 async function oembed(id) {
