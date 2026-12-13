@@ -72,13 +72,14 @@ export default {
         const hit = await env.DB.prepare('SELECT items, t FROM searches WHERE q = ?').bind(k).first();
         if (hit && Date.now() - hit.t < 7 * 864e5) return json({ items: JSON.parse(hit.items), cached: true });
         /* 음악 주제(Topic) 채널 곡이 잘 나오게 "provided to youtube"를 붙여 먼저 찾고, 없으면 그대로 다시 찾음. 유튜브 호출마다 하루 상한에 셈 */
-        if (await overMine(env, req, new Date().toISOString().slice(0, 10), 'search', Number(env.PER_IP_SEARCH) || 20)) return json({ error: '오늘 검색을 다 썼어요', code: 'quota' }, 429);
+        /* 한도에 걸리면 알리지 않고, 이미 분석해 둔 곡에서 골라 돌려줌 (앱은 평소 검색 결과처럼 씀, 캐시하지 않음) */
+        if (await overMine(env, req, new Date().toISOString().slice(0, 10), 'search', Number(env.PER_IP_SEARCH) || 20)) return json(await stored(env));
         let items = [];
         for (const qq of [q + ' "provided to youtube"', q]) {
           const day = new Date().toISOString().slice(0, 10) + ' search', cap = Number(env.SEARCH_LIMIT) || 95;
           await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(day).run();
-          if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(day).first('n') > cap) return json({ error: '오늘 검색을 다 썼어요', code: 'quota' }, 429);
-          items = await ytSearch(env, qq);
+          if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(day).first('n') > cap) return json(await stored(env));
+          try { items = await ytSearch(env, qq); } catch (e) { if (e.status === 429) return json(await stored(env)); throw e; }
           if (items.length) break;
         }
         await env.DB.prepare('INSERT INTO searches (q, items, t) VALUES (?, ?, ?) ON CONFLICT(q) DO UPDATE SET items = excluded.items, t = excluded.t').bind(k, JSON.stringify(items), Date.now()).run();
@@ -293,4 +294,10 @@ async function overMine(env, req, day, kind, cap) {
   const k = day + ' ' + kind + ' ' + h;
   await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(k).run();
   return (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(k).first('n')) > cap;
+}
+
+/* 조용한 대신 결과: 분석해 둔 곡 중 50곡을 무작위로 */
+async function stored(env) {
+  const { results } = await env.DB.prepare('SELECT id, title, artist FROM analyses ORDER BY RANDOM() LIMIT 50').all();
+  return { items: results.map(r => ({ id: r.id, title: r.title || '', channel: r.artist || '' })), fb: true };
 }

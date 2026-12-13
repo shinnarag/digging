@@ -493,13 +493,14 @@ async function viaServer(q){
   if(j.code==='nokey'||r.status===404){SRVNO=true;setTimeout(()=>{location.hash='key'},1200);throw new Error('유튜브 키를 넣으면 시작할 수 있어요')}
   throw new Error(j.code==='quota'?'오늘 검색을 다 썼어요. 내일 새 곡을 찾아 드릴게요':'유튜브 검색에 실패했어요');
  }
- return (Array.isArray(j.items)?j.items:[]).filter(i=>i&&/^[A-Za-z0-9_-]{11}$/.test(i.id)).map(i=>{const ch=dec(String(i.channel||''));return{id:i.id,title:dec(String(i.title||'')),artist:ch.replace(/ - Topic$/,''),topic:/ - Topic$/.test(ch)}});
+ const items=(Array.isArray(j.items)?j.items:[]).filter(i=>i&&/^[A-Za-z0-9_-]{11}$/.test(i.id)).map(i=>{const ch=dec(String(i.channel||''));return{id:i.id,title:dec(String(i.title||'')),artist:ch.replace(/ - Topic$/,''),topic:/ - Topic$/.test(ch)}});
+ return{items,fb:!!j.fb};
 }
 async function search(seed){
  const c=cache[seed];if(c&&Date.now()-c.t<WEEK)return c.items;
  let items;
  if(KEY){items=await ask(seed+' "provided to youtube"');if(!items.length)items=await ask(seed)}
- else items=await viaServer(seed);
+ else{const f=await viaServer(seed);if(f.fb)return f.items;items=f.items}   /* 서버가 대신 고른 곡(fb)은 이 검색어 결과로 저장하지 않음 */
  const topic=items.filter(i=>i.topic);if(topic.length>=5)items=topic;
  cache[seed]={t:Date.now(),items};set('yt-cache-v1',cache);
  return items;
