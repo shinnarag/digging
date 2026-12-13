@@ -9,6 +9,9 @@ ALLOWED_ORIGINS = "https://shinnarag.github.io"
 DAILY_LIMIT = "200"
 # 하루 유튜브 검색 횟수 상한 (기본 할당량 10,000 = 검색 100번. 여유를 두고 95)
 SEARCH_LIMIT = "95"
+# 한 사람(접속 IP)당 하루 검색 횟수와 새 분석 곡 수
+PER_IP_SEARCH = "20"
+PER_IP_ANALYZE = "30"
 
 [[d1_databases]]
 binding = "DB"

@@ -6,7 +6,8 @@
    POST /artist {name, from}  사용자가 넣은(typed) 또는 보관한 곡의(kept) 아티스트 이름을 셈
    GET  /artists             자동 완성용 아티스트 (보관한 곡에서 1번, 직접 넣은 건 2명 이상). 1시간 캐시
    POST /vocal               예전에 분석한 곡 중 가사·연주곡 구분이 비어 있는 곡을 한 번에 최대 5곡씩 채움 (다른 분석 값은 그대로)
-   GET  /search?q=…          유튜브 검색 (서버 비밀값 YT_KEY 로). 같은 검색어는 모든 사용자가 7일 동안 함께 씀. 하루 검색 상한 SEARCH_LIMIT
+   GET  /search?q=…          유튜브 검색 (서버 비밀값 YT_KEY 로). 같은 검색어는 모든 사용자가 7일 동안 함께 씀. 하루 검색 상한 SEARCH_LIMIT, 한 사람당 PER_IP_SEARCH
+   (새 분석은 한 사람당 하루 PER_IP_ANALYZE)
    POST /theme {text}        주제 문구를 장르·분위기 검색어로 바꿈 (제미나이 글자 호출 1번, 같은 주제는 30일 캐시)
    제미나이 키는 Worker 비밀값 GEMINI_KEY 에만 둠 */
 const ID = /^[A-Za-z0-9_-]{11}$/;
@@ -44,6 +45,7 @@ export default {
         if (row) return json({ tags: JSON.parse(row.tags), q: JSON.parse(row.queries), v: row.vocal || '', cached: true });
 
         const day = new Date().toISOString().slice(0, 10), cap = Number(env.DAILY_LIMIT) || 200;
+        if (await overMine(env, req, day, 'analyze', Number(env.PER_IP_ANALYZE) || 30)) return json({ error: '오늘 분석할 수 있는 곡 수를 다 썼어요', code: 'mine' }, 429);
         await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(day).run();
         const used = await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(day).first('n');
         if (used > cap) return json({ error: '오늘 분석할 수 있는 곡 수를 다 썼어요' }, 429);
@@ -70,6 +72,7 @@ export default {
         const hit = await env.DB.prepare('SELECT items, t FROM searches WHERE q = ?').bind(k).first();
         if (hit && Date.now() - hit.t < 7 * 864e5) return json({ items: JSON.parse(hit.items), cached: true });
         /* 음악 주제(Topic) 채널 곡이 잘 나오게 "provided to youtube"를 붙여 먼저 찾고, 없으면 그대로 다시 찾음. 유튜브 호출마다 하루 상한에 셈 */
+        if (await overMine(env, req, new Date().toISOString().slice(0, 10), 'search', Number(env.PER_IP_SEARCH) || 20)) return json({ error: '오늘 검색을 다 썼어요', code: 'quota' }, 429);
         let items = [];
         for (const qq of [q + ' "provided to youtube"', q]) {
           const day = new Date().toISOString().slice(0, 10) + ' search', cap = Number(env.SEARCH_LIMIT) || 95;
@@ -280,4 +283,14 @@ async function ytSearch(env, q) {
     throw e;
   }
   return (j.items || []).filter(i => i.id && ID.test(i.id.videoId || '')).map(i => ({ id: i.id.videoId, title: String(i.snippet.title || '').slice(0, 200), channel: String(i.snippet.channelTitle || '').slice(0, 100) }));
+}
+
+/* 한 사람(접속 IP)당 하루 한도. IP는 그대로 두지 않고 날짜와 섞은 해시 앞부분만 셈에 씀. 캐시에서 바로 나간 검색과 이미 분석된 곡은 세지 않음 */
+async function overMine(env, req, day, kind, cap) {
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (!ip) return false;
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(day + '|' + ip)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+  const k = day + ' ' + kind + ' ' + h;
+  await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(k).run();
+  return (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(k).first('n')) > cap;
 }
