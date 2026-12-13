@@ -291,9 +291,23 @@ function hit(q,name){
  }
  return 0;
 }
+/* 다른 사용자가 넣거나 보관한 곡에서 모인 아티스트 (서버). 기본 목록에 없는 이름만 더함 */
+let EXTRA=[],extraT=0;
+async function getArtists(){
+ if(!API||Date.now()-extraT<36e5)return;extraT=Date.now();
+ try{const r=await fetch(API+'/artists');if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;
+  const known=new Set(ARTISTS.flatMap(a=>a.names.map(norm)));
+  EXTRA=j.filter(n=>typeof n==='string'&&n.length<=40&&!known.has(norm(n))).map(n=>({ko:n,en:n,names:[n],g:[]}));
+  if(location.hash==='#prefs'&&PS===2)suggest()}catch(e){}
+}
+let sent=null;
+function report(name,from){
+ sent=sent||new Set(get('yt-art-sent',[]));const k=from+':'+norm(name);if(!API||!norm(name)||sent.has(k))return;sent.add(k);set('yt-art-sent',[...sent].slice(-300));
+ fetch(API+'/artist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:String(name).slice(0,40),from})}).catch(()=>{});
+}
 function lookup(raw){
  const q=norm(raw);if(!q)return[];
- return ARTISTS.map(a=>({a,s:Math.max(...a.names.map(n=>hit(q,n)))})).filter(x=>x.s).sort((x,y)=>y.s-x.s||x.a.ko.length-y.a.ko.length).slice(0,6).map(x=>x.a);
+ return [...ARTISTS,...EXTRA].map(a=>({a,s:Math.max(...a.names.map(n=>hit(q,n)))})).filter(x=>x.s).sort((x,y)=>y.s-x.s||x.a.ko.length-y.a.ko.length).slice(0,6).map(x=>x.a);
 }
 
 /* 상태 (이 브라우저에만 저장) */
@@ -451,6 +465,7 @@ function keep(){
  S.saved.unshift({id:cur.id,title:cur.title,artist:cur.artist,seed:cur.seed});
  if(cur.seed)S.w[cur.seed]=(S.w[cur.seed]||0)+2;
  if(cur.topic&&!S.artists.includes(cur.artist)&&!SEEDS.includes(cur.artist))S.artists=[cur.artist,...S.artists].slice(0,8);
+ if(cur.topic)report(cur.artist,'kept');
  store();mark();buzz([40,40,90]);toast('보관함에 담았어요');analyze(cur);
 }
 function unkeep(id){
@@ -643,6 +658,7 @@ function prefs(){
 }
 function addFav(v){
  v=String(v).trim().slice(0,60);if(!v)return;
+ if(!BYQ[v.toLowerCase()]&&!EXTRA.some(a=>a.en===v))report(v,'typed');
  if(!S.fav.some(a=>a.toLowerCase()===v.toLowerCase()))S.fav=[v,...S.fav].slice(0,12);
  $('#ain').value='';store();prefs();
 }
@@ -677,7 +693,7 @@ function route(){
  if(v==='pl')plView();
  $('#bar').hidden=v!=='discover';
  if(v==='library'){lib();pull()}
- if(v==='prefs'){PS=0;GX=false;$('#ain').value='';prefs()}
+ if(v==='prefs'){PS=0;GX=false;$('#ain').value='';prefs();getArtists()}
  if(v==='discover'&&KEY&&S.setup&&!cur&&!busy)boot();
  if(v==='key'){$('#kin').placeholder=KEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'AIza…로 시작하는 키';$('#gin').placeholder=GKEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'넣으면 보관한 곡을 AI가 분석해요'}
 }

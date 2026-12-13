@@ -13,3 +13,12 @@ CREATE TABLE IF NOT EXISTS daily (
   day TEXT PRIMARY KEY,
   n INTEGER NOT NULL
 );
+
+-- 사용자가 직접 넣거나(typed) 보관한 곡에서 나온(kept) 아티스트. 자동 완성 목록을 늘리는 데 씀
+CREATE TABLE IF NOT EXISTS artists (
+  k TEXT PRIMARY KEY,          -- 띄어쓰기·기호 뺀 소문자 이름
+  name TEXT NOT NULL,          -- 보여 줄 이름
+  typed INTEGER NOT NULL DEFAULT 0,
+  kept INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);

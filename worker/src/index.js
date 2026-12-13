@@ -3,6 +3,8 @@
    POST /analyze {id}        없으면 제미나이로 분석해서 저장하고 돌려줌
    GET  /analyses.csv        전체 분석 표 (구글 시트에서 불러오기용, 읽기 전용)
    GET  /pool                플레이리스트용 분석 묶음 (곡 id, 제목, 아티스트, 태그). 10분 캐시
+   POST /artist {name, from}  사용자가 넣은(typed) 또는 보관한 곡의(kept) 아티스트 이름을 셈
+   GET  /artists             자동 완성용 아티스트 (보관한 곡에서 1번, 직접 넣은 건 2명 이상). 1시간 캐시
    제미나이 키는 Worker 비밀값 GEMINI_KEY 에만 둠 */
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const MODEL = 'gemini-flash-latest';
@@ -55,6 +57,26 @@ export default {
         await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
           .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
         return json({ ...res, from: mode === 'text' ? 'title' : 'video' });
+      }
+      if (req.method === 'POST' && url.pathname === '/artist') {
+        if (!ok) return json({ error: '허용되지 않은 사이트예요' }, 403);
+        const body = await req.json().catch(() => ({}));
+        const name = typeof body.name === 'string' ? body.name.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
+        const k = name.toLowerCase().replace(/[\s.,'’()\-_!&]/g, '');
+        if (!k || name.length > 40 || /[<>{}\\/:@#]|https?|www\./i.test(name) || /[\u0000-\u001f]/.test(name)) return json({ error: '이름이 올바르지 않아요' }, 400);
+        const col = body.from === 'kept' ? 'kept' : 'typed';
+        await env.DB.prepare(`INSERT INTO artists (k, name, ${col}, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(k) DO UPDATE SET ${col} = ${col} + 1, updated_at = excluded.updated_at`).bind(k, name, Date.now()).run();
+        return json({ ok: true });
+      }
+      if (req.method === 'GET' && url.pathname === '/artists') {
+        const cache = caches.default, key = new Request(url.origin + '/artists');
+        let hit = await cache.match(key);
+        if (!hit) {
+          const { results } = await env.DB.prepare('SELECT name FROM artists WHERE kept >= 1 OR typed >= 2 ORDER BY kept + typed DESC LIMIT 3000').all();
+          hit = new Response(JSON.stringify(results.map(r => r.name)), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=3600' } });
+          await cache.put(key, hit.clone());
+        }
+        return new Response(hit.body, { headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=3600' } });
       }
       if (req.method === 'GET' && url.pathname === '/pool') {
         const cache = caches.default, key = new Request(url.origin + '/pool');
