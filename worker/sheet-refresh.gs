@@ -1,6 +1,6 @@
 /* 디깅 곡 분석 시트 자동 갱신 (구글 시트 > 확장 프로그램 > Apps Script 에 붙여 넣기)
    IMPORTDATA는 구글이 언제 다시 받아 올지 정하지 않아 몇 시간씩 늦을 수 있어요.
-   이 스크립트는 15분마다 분석 서버의 표를 직접 받아 '곡 분석' 탭에 그대로 씁니다.
+   이 스크립트는 1시간마다 분석 서버의 표를 직접 받아 '곡 분석' 탭에 그대로 씁니다.
    처음 한 번 setup 을 실행하고 권한을 허용하면 그다음부터는 손대지 않아도 돼요.
    키나 비밀번호는 쓰지 않아요. 읽기 전용 공개 주소만 받아 옵니다. */
 const CSV_URL = 'https://digging-api.shinnarag.workers.dev/analyses.csv';
@@ -8,7 +8,7 @@ const TAB = '곡 분석';
 
 function setup() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'refresh').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('refresh').timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger('refresh').timeBased().everyHours(1).create();
   refresh();
 }
 
