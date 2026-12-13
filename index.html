@@ -60,7 +60,10 @@ h2{font-size:clamp(26px,7.6vw,34px);font-weight:800;line-height:1.15;letter-spac
 #shade.pop svg{animation:pop .5s ease-out}
 @keyframes pop{40%{transform:scale(1.35)}}
 .tm{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-top:16px;font-size:11px;font-weight:600;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
-.prog{height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+.prog{position:relative;height:4px;border-radius:2px;background:rgba(255,255,255,.22);cursor:pointer;touch-action:none;transition:height .15s}
+.prog:before{content:'';position:absolute;inset:-10px 0}
+.prog:hover,.prog.on,.prog:focus-visible{height:6px;outline:none}
+.prog i{display:block;height:100%;border-radius:inherit}
 #prog{display:block;height:100%;width:0;background:#fff;border-radius:2px;transition:width .5s linear;box-shadow:0 0 10px rgba(255,255,255,.5)}
 .ctl{display:flex;align-items:center;justify-content:center;gap:28px;padding:16px 18px 4px;flex:none}
 .ctl .sp,.ctl .rp{width:44px;height:44px;flex:none}
@@ -176,11 +179,12 @@ input{font:inherit;font-size:16px;color:inherit;background:var(--faint);border:1
 #pgo{position:sticky;bottom:0;margin-top:18px;box-shadow:0 -14px 24px 6px var(--bg)}
 .ghost{min-height:44px;color:var(--dim);font-size:14px;text-decoration:underline}
 ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-height:1.7}
-#colbar{flex:none;display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:6px 6px 6px 16px;border-radius:18px;background:var(--faint);font-size:14px}
-#colbar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-#colbar small{flex:none;color:var(--dim);font-weight:700;font-size:13px}
-#colbar button{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--dim)}
-#colbar svg{width:18px}
+#colbar{flex:none;align-self:center;display:inline-flex;align-items:center;gap:8px;max-width:min(420px,100%);margin:0 auto 10px;padding:3px 4px 3px 14px;border-radius:999px;background:var(--faint);font-size:13px}
+#colbar:before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--heart)}
+#colbar b{flex:0 1 auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#colbar small{flex:none;color:var(--dim);font-weight:600;font-size:12px}
+#colbar button{flex:none;width:28px;height:28px;display:grid;place-items:center;color:var(--dim)}
+#colbar svg{width:14px}
 #tf{display:flex;gap:8px;margin:16px 0 4px}
 #tf input{flex:1;min-width:0}
 #tf .btn{flex:none;padding:0 20px;min-height:52px}
@@ -222,7 +226,7 @@ body{min-width:240px}
  h2{font-size:19px;-webkit-line-clamp:1;margin-bottom:2px}
  #artist{font-size:13px}#hint{display:none}.tm{margin-top:8px}
  .ctl{padding:8px 16px 0}#pp{width:56px;height:56px}
- #colbar{margin-bottom:6px;padding:2px 4px 2px 14px}
+ #colbar{margin-bottom:6px}
 }
 @media (max-height:470px){.cap,.tm{display:none}.info{padding-top:10px}}
 /* 데스크탑: 가운데 큰 플레이어, 양옆에 게이지 */
@@ -230,7 +234,7 @@ body{min-width:240px}
  #app{max-width:1240px}
  #bar{padding:10px 24px 6px 32px}.logo{font-size:22px}
  #discover{padding:6px 32px 18px;align-items:center}
- #colbar{width:min(880px,100%)}
+ #colbar{width:auto}
  .stage{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:36px}
  #card{flex:none;width:var(--cw,880px);max-width:none;min-height:0}
  #card:hover{box-shadow:0 0 0 1px rgba(255,255,255,.18),0 28px 56px -16px rgba(0,0,0,.7)}
@@ -302,7 +306,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
       <div class="info">
         <h2 id="title">곡을 찾는 중…</h2>
         <p id="artist"></p>
-        <div class="tm" aria-hidden="true"><span id="tcur">0:00</span><div class="prog"><i id="prog"></i></div><span id="tdur">0:00</span></div>
+        <div class="tm"><span id="tcur" aria-hidden="true">0:00</span><div class="prog" id="seek" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog"></i></div><span id="tdur">0:00</span></div>
         <p id="hint"><span>← 제외</span><span>꾹 누르거나 밀어서 보관 →</span></p>
       </div>
       <div id="shade"><svg viewBox="0 0 24 24">
@@ -722,10 +726,22 @@ card.addEventListener('contextmenu',e=>e.preventDefault());
 card.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#discover').classList.contains('dock')){keep();fill(1);done()}});
 /* 키보드: ← 제외, → 보관, Space 재생/일시정지 (발견 화면에서, 글자 입력 중이 아닐 때) */
 addEventListener('keydown',e=>{
- if($('#discover').hidden||$('#discover').classList.contains('dock')||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+ if($('#discover').hidden||$('#discover').classList.contains('dock')||document.activeElement===$('#seek')||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();if(e.repeat||!cur||busy||g)return;const k=e.key==='ArrowRight';gauge(k?1:-1);setTimeout(()=>fly(k?160:-160,0,k?'keep':'skip'),110)}
  else if(e.key===' '&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('#pp').click()}
 });
+
+/* 재생바: 누르거나 끌면 그 위치로 이동 (카드 끌기와 겹치지 않게 따로 받음). 포커스하고 ←→ 로 5초씩 */
+let SK=null;
+{const bar=$('#seek'),fr=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/(r.width||1)))},
+  dur=()=>ready&&player.getDuration?player.getDuration():0,
+  show=f=>{$('#prog').style.width=f*100+'%';const d=dur();if(d)$('#tcur').textContent=((f*d)/60|0)+':'+String((f*d)%60|0).padStart(2,'0')};
+ bar.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.button||!dur())return;SK={id:e.pointerId,f:fr(e)};try{bar.setPointerCapture(e.pointerId)}catch(_){}bar.classList.add('on');show(SK.f)});
+ bar.addEventListener('pointermove',e=>{if(SK&&e.pointerId===SK.id){SK.f=fr(e);show(SK.f)}});
+ const end=e=>{if(!SK||e.pointerId!==SK.id)return;const f=SK.f;SK=null;bar.classList.remove('on');const d=dur();if(d)player.seekTo(f*d,true)};
+ bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+ bar.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();e.stopPropagation();const d=dur();if(!d)return;player.seekTo(Math.max(0,Math.min(d,player.getCurrentTime()+(e.key==='ArrowRight'?5:-5))),true)});
+}
 
 /* 아래 버튼: 넘기기 · 재생/일시정지 · 보관 */
 function icon(){
@@ -744,7 +760,7 @@ $('#keep').onclick=()=>{
 setInterval(()=>{
  if(!ready||!player.getDuration)return;
  const d=player.getDuration(),c=player.getCurrentTime(),f=x=>(x/60|0)+':'+String(x%60|0).padStart(2,'0');
- if(d>0){$('#prog').style.width=Math.min(100,c/d*100)+'%';$('#tcur').textContent=f(c);$('#tdur').textContent=f(d)}
+ if(d>0&&!SK){$('#prog').style.width=Math.min(100,c/d*100)+'%';$('#tcur').textContent=f(c);$('#tdur').textContent=f(d);$('#seek').setAttribute('aria-valuenow',Math.round(c/d*100));$('#seek').setAttribute('aria-valuetext',f(c)+' / '+f(d))}
 },500);
 
 /* 보관함 (유튜브에서 온 글자는 모두 textContent로만 넣음) */
