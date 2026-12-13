@@ -29,8 +29,8 @@ export default {
       if (req.method === 'GET' && url.pathname === '/analysis') {
         const ids = [...new Set((url.searchParams.get('ids') || '').split(','))].filter(x => ID.test(x)).slice(0, 50);
         if (!ids.length) return json({});
-        const { results } = await env.DB.prepare(`SELECT id, tags, queries FROM analyses WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
-        return json(Object.fromEntries(results.map(r => [r.id, { tags: JSON.parse(r.tags), q: JSON.parse(r.queries) }])));
+        const { results } = await env.DB.prepare(`SELECT id, tags, queries, vocal FROM analyses WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+        return json(Object.fromEntries(results.map(r => [r.id, { tags: JSON.parse(r.tags), q: JSON.parse(r.queries), v: r.vocal || '' }])));
       }
       if (req.method === 'POST' && url.pathname === '/analyze') {
         if (!ok) return json({ error: '허용되지 않은 사이트예요' }, 403);
@@ -38,8 +38,8 @@ export default {
         const body = await req.json().catch(() => ({}));
         const id = typeof body.id === 'string' ? body.id : '';
         if (!ID.test(id)) return json({ error: '곡 id가 올바르지 않아요' }, 400);
-        const row = await env.DB.prepare('SELECT tags, queries FROM analyses WHERE id = ?').bind(id).first();
-        if (row) return json({ tags: JSON.parse(row.tags), q: JSON.parse(row.queries), cached: true });
+        const row = await env.DB.prepare('SELECT tags, queries, vocal FROM analyses WHERE id = ?').bind(id).first();
+        if (row) return json({ tags: JSON.parse(row.tags), q: JSON.parse(row.queries), v: row.vocal || '', cached: true });
 
         const day = new Date().toISOString().slice(0, 10), cap = Number(env.DAILY_LIMIT) || 200;
         await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(day).run();
@@ -55,8 +55,8 @@ export default {
           catch (e) { last = e; if (e.status === 429) break; }
         }
         if (!res) return json({ error: last ? last.message : '분석 결과가 비었어요' }, last && last.status === 429 ? 429 : 502);
-        await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
+        await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, vocal, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), res.v || null, meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
         return json({ ...res, from: mode === 'text' ? 'title' : 'video' });
       }
       if (req.method === 'POST' && url.pathname === '/artist') {
@@ -173,7 +173,7 @@ async function gemini(env, id, t, mode) {
   const how = mode === 'text'
     ? `영상은 볼 수 없으니, 곡 정보와 이 아티스트에 대해 아는 내용으로 이 곡을 분석해 주세요. 곡 정보: "${t.title}" / ${t.artist}.`
     : `이 영상의 음악을 듣고 분석해 주세요. 곡 정보: "${t.title}" / ${t.artist}.`;
-  parts.push({ text: how + `\ntags: 장르, 분위기, 악기, 보컬 특징을 한국어 짧은 태그 4~6개로.\nqueries: 이 곡과 비슷한 느낌의 다른 곡을 유튜브에서 찾을 영어 검색어 2개. 아티스트 이름과 곡 제목은 넣지 말고 장르와 분위기 중심으로.` });
+  parts.push({ text: how + `\ntags: 장르, 분위기, 악기, 보컬 특징을 한국어 짧은 태그 4~6개로.\nqueries: 이 곡과 비슷한 느낌의 다른 곡을 유튜브에서 찾을 영어 검색어 2개. 아티스트 이름과 곡 제목은 넣지 말고 장르와 분위기 중심으로.\nvocal: 사람이 가사를 부르는 노래면 vocal, 가사 없는 연주곡이면 instrumental (허밍이나 짧은 샘플 정도만 있으면 instrumental). 확실하지 않으면 unknown.` });
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
@@ -181,7 +181,7 @@ async function gemini(env, id, t, mode) {
       contents: [{ parts }],
       generationConfig: {
         responseMimeType: 'application/json',
-        responseSchema: { type: 'OBJECT', properties: { tags: { type: 'ARRAY', items: { type: 'STRING' } }, queries: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['tags', 'queries'] },
+        responseSchema: { type: 'OBJECT', properties: { tags: { type: 'ARRAY', items: { type: 'STRING' } }, queries: { type: 'ARRAY', items: { type: 'STRING' } }, vocal: { type: 'STRING', enum: ['vocal', 'instrumental', 'unknown'] } }, required: ['tags', 'queries', 'vocal'] },
       },
     }),
   });
@@ -202,5 +202,5 @@ async function gemini(env, id, t, mode) {
   let o;
   try { o = JSON.parse(text); } catch (e) { throw new Error('분석 결과를 읽지 못했어요'); }
   const clean = (a, n) => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 60)).slice(0, n);
-  return { tags: clean(o.tags, 6), q: clean(o.queries, 2) };
+  return { tags: clean(o.tags, 6), q: clean(o.queries, 2), v: ['vocal', 'instrumental'].includes(o.vocal) ? o.vocal : '' };
 }

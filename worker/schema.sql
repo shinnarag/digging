@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS analyses (
   id TEXT PRIMARY KEY,
   tags TEXT NOT NULL,        -- JSON 배열: 한국어 태그 4~6개
   queries TEXT NOT NULL,     -- JSON 배열: 비슷한 곡 검색어 2개
+  vocal TEXT,                -- vocal(가사 있는 노래) / instrumental(연주곡) / NULL(모름, 이 칸 생기기 전 분석)
   title TEXT,
   artist TEXT,
   model TEXT,

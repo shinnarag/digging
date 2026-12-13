@@ -494,18 +494,20 @@ async function search(seed){
 async function gemini(t,clip){
  const part={fileData:{fileUri:'https://www.youtube.com/watch?v='+t.id}};if(clip)part.videoMetadata={startOffset:'30s',endOffset:'90s'};
  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':GKEY},body:JSON.stringify({
-  contents:[{parts:[part,{text:`이 영상의 음악을 듣고 분석해 주세요. 곡 정보: "${t.title}" / ${t.artist}.\ntags: 장르, 분위기, 악기, 보컬 특징을 한국어 짧은 태그 4~6개로.\nqueries: 이 곡과 비슷한 느낌의 다른 곡을 유튜브에서 찾을 영어 검색어 2개. 아티스트 이름과 곡 제목은 넣지 말고 장르와 분위기 중심으로.`}]}],
-  generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{tags:{type:'ARRAY',items:{type:'STRING'}},queries:{type:'ARRAY',items:{type:'STRING'}}},required:['tags','queries']}}})});
+  contents:[{parts:[part,{text:`이 영상의 음악을 듣고 분석해 주세요. 곡 정보: "${t.title}" / ${t.artist}.\ntags: 장르, 분위기, 악기, 보컬 특징을 한국어 짧은 태그 4~6개로.\nqueries: 이 곡과 비슷한 느낌의 다른 곡을 유튜브에서 찾을 영어 검색어 2개. 아티스트 이름과 곡 제목은 넣지 말고 장르와 분위기 중심으로.\nvocal: 사람이 가사를 부르는 노래면 vocal, 가사 없는 연주곡이면 instrumental (허밍이나 짧은 샘플 정도만 있으면 instrumental). 확실하지 않으면 unknown.`}]}],
+  generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{tags:{type:'ARRAY',items:{type:'STRING'}},queries:{type:'ARRAY',items:{type:'STRING'}},vocal:{type:'STRING',enum:['vocal','instrumental','unknown']}},required:['tags','queries','vocal']}}})});
  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||'분석 실패');
  const o=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''));
  const clean=(a,n)=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,60)).slice(0,n);
- return{tags:clean(o.tags,6),q:clean(o.queries,2)};
+ return{tags:clean(o.tags,6),q:clean(o.queries,2),v:VOC(o.vocal)};
 }
+/* 가사 있는 노래(vocal) / 연주곡(instrumental) / 모름('') — 나중에 연주곡만 듣기 같은 데 쓰려고 분석과 같이 저장 */
+const VOC=v=>v==='vocal'||v==='instrumental'?v:'';
 const canAI=()=>!!(API||GKEY);
 async function server(t){
  const r=await fetch(API+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:t.id})});
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'분석 서버에 연결하지 못했어요');e.status=r.status;throw e}
- return{tags:j.tags||[],q:j.q||[]};
+ return{tags:j.tags||[],q:j.q||[],v:VOC(j.v)};
 }
 /* 다른 사람이 이미 분석한 곡은 서버에서 받아 옴 */
 const asked=new Set();
@@ -516,7 +518,7 @@ async function pull(){
  try{
   const r=await fetch(API+'/analysis?ids='+ids.join(','));if(!r.ok)return;
   const j=await r.json();let n=0;
-  for(const id of ids)if(Array.isArray(j[id]?.tags)&&j[id].tags.length){A[id]={tags:j[id].tags,q:j[id].q||[]};n++}
+  for(const id of ids)if(Array.isArray(j[id]?.tags)&&j[id].tags.length){A[id]={tags:j[id].tags,q:j[id].q||[],v:VOC(j[id].v)};n++}
   if(n){set('yt-tags-v1',A);if(location.hash==='#library')lib()}
  }catch(e){}
 }
