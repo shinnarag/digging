@@ -876,7 +876,7 @@ function plView(){
  $('#plgo').hidden=!p.songs.length;$('#plcol').hidden=!(c&&!c.done);$('#plset').hidden=!c;
  $('#pl').classList.toggle('ed',!!(c&&PLM));$('#plset').setAttribute('aria-expanded',String(!!(c&&PLM)));
  const ul=$('#plist');ul.textContent='';
- ul.append(...p.songs.map(x=>{const b=el('button',{onclick:()=>{if(b.sw){b.sw=false;return}playFrom(p.songs.indexOf(x))}},cover(x.id),el('span',{},el('b',{textContent:x.title}),el('small',{textContent:x.artist})),c?'':isSaved(x)?el('i',{textContent:'♥'}):el('i',{className:'nw',textContent:'새 곡'}));
+ ul.append(...p.songs.map(x=>{const b=el('button',{onclick:()=>{if(b.sw){b.sw=false;return}playFrom(p.songs.indexOf(x),1)}},cover(x.id),el('span',{},el('b',{textContent:x.title}),el('small',{textContent:x.artist})),c?'':isSaved(x)?el('i',{textContent:'♥'}):el('i',{className:'nw',textContent:'새 곡'}));
   if(!c){const l=el('li',{},b);l.dataset.id=x.id;return l}
   const hd=el('button',{className:'hd',title:'끌어서 순서 바꾸기'});hd.setAttribute('aria-label',x.title+' 순서 바꾸기, 위아래 화살표');hd.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
   const sw=el('div',{className:'sw'},b,hd),li=el('li',{className:'cl'},sw);li.dataset.id=x.id;
@@ -914,11 +914,11 @@ function dockUI(){
 }
 function markNow(){for(const l of document.querySelectorAll('#plist li'))l.classList.toggle('now',!!cur&&l.dataset.id===cur.id)}
 $('#dockx').onclick=()=>{location.hash=''};
-function playFrom(i){
+function playFrom(i,quiet){
  if(colNow()){S.colOn='';store();colBar()}
  const to=x=>({id:x.id,title:x.title,artist:x.artist,seed:''});
  LIST=PL.songs.map(to);Q=rest(i);QN=PL.name;
- load(to(PL.songs[i]));toast(QN+' 재생');
+ load(to(PL.songs[i]));if(!quiet)toast(QN+' 재생');   /* 목록에서 곡을 골라 틀 때는 알림 없이 재생 중 표시만 */
 }
 $('#plgo').onclick=()=>playFrom(S.sh&&PL?Math.random()*PL.songs.length|0:0);
 /* 반복: 목록 반복(기본) → 한 곡 반복 → 반복 끔 */
