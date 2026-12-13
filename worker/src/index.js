@@ -152,9 +152,9 @@ export default {
       if (req.method === 'GET' && url.pathname === '/analyses.csv') {
         /* ?since=밀리초 를 주면 그 시각 이후에 분석된 곡만 줌 (시트가 새 곡만 덧붙이게). X-Last 헤더에 이번에 준 곡 중 가장 늦은 분석 시각 */
         const since = /^\d{1,15}$/.test(url.searchParams.get('since') || '') ? Number(url.searchParams.get('since')) : 0;
-        const { results } = await env.DB.prepare('SELECT id, title, artist, tags, queries, model, created_at FROM analyses WHERE created_at >= ? ORDER BY created_at DESC LIMIT 5000').bind(since).all();
-        const rows = [['분석일', '곡', '아티스트', '태그', '비슷한 곡 검색어', '분석 방식', '유튜브']];
-        for (const r of results) rows.push([kst(r.created_at), r.title || '', r.artist || '', JSON.parse(r.tags).join(' · '), JSON.parse(r.queries).join(' / '), /text$/.test(r.model || '') ? '제목·아티스트만' : '영상', 'https://www.youtube.com/watch?v=' + r.id]);
+        const { results } = await env.DB.prepare('SELECT id, title, artist, tags, queries, vocal, model, created_at FROM analyses WHERE created_at >= ? ORDER BY created_at DESC LIMIT 5000').bind(since).all();
+        const rows = [['분석일', '곡', '아티스트', '태그', '비슷한 곡 검색어', '분석 방식', '가사', '유튜브']];
+        for (const r of results) rows.push([kst(r.created_at), r.title || '', r.artist || '', JSON.parse(r.tags).join(' · '), JSON.parse(r.queries).join(' / '), /text$/.test(r.model || '') ? '제목·아티스트만' : '영상', { vocal: '노래', instrumental: '연주곡', unknown: '모름' }[r.vocal] || '', 'https://www.youtube.com/watch?v=' + r.id]);
         const last = results.length ? results[0].created_at : since;
         return new Response(rows.map(row => row.map(csv).join(',')).join('\r\n') + '\r\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': since ? 'no-store' : 'max-age=300', 'X-Last': String(last) } });
       }
