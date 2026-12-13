@@ -5,6 +5,7 @@
    GET  /pool                플레이리스트용 분석 묶음 (곡 id, 제목, 아티스트, 태그). 10분 캐시
    POST /artist {name, from}  사용자가 넣은(typed) 또는 보관한 곡의(kept) 아티스트 이름을 셈
    GET  /artists             자동 완성용 아티스트 (보관한 곡에서 1번, 직접 넣은 건 2명 이상). 1시간 캐시
+   POST /vocal               예전에 분석한 곡 중 가사·연주곡 구분이 비어 있는 곡을 한 번에 최대 5곡씩 채움 (다른 분석 값은 그대로)
    POST /theme {text}        주제 문구를 장르·분위기 검색어로 바꿈 (제미나이 글자 호출 1번, 같은 주제는 30일 캐시)
    제미나이 키는 Worker 비밀값 GEMINI_KEY 에만 둠 */
 const ID = /^[A-Za-z0-9_-]{11}$/;
@@ -56,8 +57,28 @@ export default {
         }
         if (!res) return json({ error: last ? last.message : '분석 결과가 비었어요' }, last && last.status === 429 ? 429 : 502);
         await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, vocal, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), res.v || null, meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
+          .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), res.v || 'unknown', meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
         return json({ ...res, from: mode === 'text' ? 'title' : 'video' });
+      }
+      if (req.method === 'POST' && url.pathname === '/vocal') {
+        if (!ok) return json({ error: '허용되지 않은 사이트예요' }, 403);
+        if (!env.GEMINI_KEY) return json({ error: '서버에 제미나이 키가 없어요' }, 500);
+        const { results } = await env.DB.prepare('SELECT id, title, artist FROM analyses WHERE vocal IS NULL ORDER BY created_at LIMIT 5').all();
+        let done = 0;
+        for (const row of results) {
+          const day = new Date().toISOString().slice(0, 10), cap = Number(env.DAILY_LIMIT) || 200;
+          await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(day).run();
+          if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(day).first('n') > cap) break;
+          let v = '';
+          for (const m of ['clip', 'text']) {
+            try { v = await vocalOnly(env, row.id, row, m); break; }
+            catch (e) { if (e.status === 429) return json({ done, left: -1, error: e.message }, 429); }
+          }
+          await env.DB.prepare('UPDATE analyses SET vocal = ? WHERE id = ? AND vocal IS NULL').bind(v || 'unknown', row.id).run();
+          done++;
+        }
+        const left = await env.DB.prepare('SELECT COUNT(*) n FROM analyses WHERE vocal IS NULL').first('n');
+        return json({ done, left });
       }
       if (req.method === 'POST' && url.pathname === '/artist') {
         if (!ok) return json({ error: '허용되지 않은 사이트예요' }, 403);
@@ -203,4 +224,22 @@ async function gemini(env, id, t, mode) {
   try { o = JSON.parse(text); } catch (e) { throw new Error('분석 결과를 읽지 못했어요'); }
   const clean = (a, n) => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 60)).slice(0, n);
   return { tags: clean(o.tags, 6), q: clean(o.queries, 2), v: ['vocal', 'instrumental'].includes(o.vocal) ? o.vocal : '' };
+}
+
+/* 가사·연주곡만 묻는 작은 호출 (예전에 분석한 곡 채우기용). 영상 1분을 듣고, 못 열면 제목·아티스트로 판단 */
+async function vocalOnly(env, id, t, mode) {
+  const parts = [];
+  if (mode === 'clip') parts.push({ fileData: { fileUri: 'https://www.youtube.com/watch?v=' + id }, videoMetadata: { startOffset: '30s', endOffset: '90s' } });
+  parts.push({ text: (mode === 'clip' ? '이 영상의 음악을 듣고 답해 주세요.' : '영상은 볼 수 없으니 곡 정보와 이 아티스트에 대해 아는 내용으로 답해 주세요.') + ` 곡 정보: "${String(t.title || '').replace(/"/g, "'")}" / ${t.artist || ''}.\nvocal: 사람이 가사를 부르는 노래면 vocal, 가사 없는 연주곡이면 instrumental (허밍이나 짧은 샘플 정도만 있으면 instrumental). 확실하지 않으면 unknown.` });
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { vocal: { type: 'STRING', enum: ['vocal', 'instrumental', 'unknown'] } }, required: ['vocal'] } } }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(r.status === 429 ? '제미나이 사용 한도에 걸렸어요' : '구분 실패'); e.status = r.status; throw e; }
+  const c = j.candidates && j.candidates[0];
+  let o = {};
+  try { o = JSON.parse((c && c.content && c.content.parts || []).map(p => p.text || '').join('')); } catch (e) { throw new Error('결과를 읽지 못했어요'); }
+  return ['vocal', 'instrumental'].includes(o.vocal) ? o.vocal : '';
 }

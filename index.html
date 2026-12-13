@@ -513,6 +513,12 @@ async function server(t){
 }
 /* 다른 사람이 이미 분석한 곡은 서버에서 받아 옴 */
 const asked=new Set();
+/* 예전에 분석한 곡의 가사·연주곡 구분을 서버에서 한 번 채움 (빈 곡만, 5곡씩). 다 채우면 이 브라우저에선 다시 안 부름. 서버가 아직 예전 버전이면 다음에 열 때 다시 시도 */
+let vb=false;
+async function fillVocal(){
+ if(!API||vb||localStorage.getItem('vb-v1'))return;vb=true;
+ try{for(let i=0;i<15;i++){const r=await fetch(API+'/vocal',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;const j=await r.json();if(j.left===0){localStorage.setItem('vb-v1','1');return}if(!j.done)return}}catch(e){}
+}
 async function pull(){
  if(!API)return;
  const ids=S.saved.map(t=>t.id).filter(id=>!A[id]&&!asked.has(id)).slice(0,50);if(!ids.length)return;
@@ -598,7 +604,7 @@ function boot(){
  if(!S.setup){if(!S.off.length&&!S.fav.length&&!S.moods.length){S.off=[...SEEDS];store()}location.hash='prefs';return}
  if(!window.YT&&!$('#api')){const s=document.createElement('script');s.id='api';s.src='https://www.youtube.com/iframe_api';document.head.append(s)}
  if(!cur)next();
- pull();
+ pull();fillVocal();
 }
 
 /* 보관 */
