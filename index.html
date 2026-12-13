@@ -271,7 +271,7 @@ body{min-width:240px}
     <div class="gauge" id="gl" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
     <div id="card" tabindex="0" role="group" aria-label="지금 곡. 오른쪽으로 끌면 보관, 왼쪽으로 끌면 제외">
       <div id="art"></div>
-      <div class="cap"><b class="stamp" id="sk">제외</b><b class="stamp" id="sv">보관</b></div>
+      <div class="cap"></div>
       <div id="frame"><div id="player"></div></div>
       <div class="info">
         <h2 id="title">곡을 찾는 중…</h2>
@@ -651,8 +651,7 @@ function glow(kind){for(const e of kind==='keep'?[gr,$('#hr')]:[gl,$('#hl')]){e.
 /* 카드 제스처: 오른쪽으로 밀기 = 보관하고 다음 곡, 다른 쪽 = 넘기기, 꾹 누르기 = 보관
    영상 위를 누르면 유튜브 플레이어가 받으므로, 영상 위아래 카드 부분을 잡고 밀어요 */
 let g=null,raf=0;
-const sk=$('#sk'),sv=$('#sv');
-function stamp(v){sv.style.opacity=Math.max(0,Math.min(1,v));sk.style.opacity=Math.max(0,Math.min(1,-v))}
+function stamp(){}   /* 카드 위 '보관/제외' 도장 글자는 뺌 (끄는 쪽 화면 물들임으로만 표시) */
 const isKeep=(dx,dy)=>dx>0&&Math.abs(dx)>Math.abs(dy);
 function fill(p){lvl.setAttribute('y',24-24*p);shade.style.opacity=p>0?.35+.65*p:0;card.classList.toggle('hold',p>0)}
 function done(){shade.classList.add('pop');setTimeout(()=>{shade.classList.remove('pop');fill(0)},650)}
