@@ -207,14 +207,14 @@ body{min-width:240px}
  #bar{padding:10px 24px 6px 32px}.logo{font-size:22px}
  #discover{padding:6px 32px 18px;align-items:center}
  #colbar{width:min(880px,100%)}
- .stage{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:36px}
+ .stage{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:36px}
  #card{flex:none;width:min(880px,calc((100vh - 360px)*16/9));min-width:520px;min-height:0}
  #card:hover{box-shadow:0 0 0 1px rgba(255,255,255,.18),0 28px 56px -16px rgba(0,0,0,.7)}
  .cap{flex:none;height:54px;min-height:0}
  .info{flex:none;min-height:0;padding:14px 28px 22px}
  h2{font-size:30px;-webkit-line-clamp:1}
  #hint{display:none}.keys{display:block}
- .gauge{position:relative;width:180px;height:80%;left:auto!important;right:auto!important}
+ .gauge{position:relative;width:min(180px,100%);height:80%;left:auto!important;right:auto!important}
  .gauge .ico{display:block}
  #gl{justify-self:end}#gr{justify-self:start}
  .stamp{display:none}
