@@ -11,8 +11,8 @@ npx wrangler login
 # (D1 digging은 만들어 두었고 표도 만들어 둠. 아래 두 줄은 처음 만들 때만)
 # npx wrangler d1 create digging
 # npx wrangler d1 execute digging --remote --file schema.sql
-npx wrangler secret put GEMINI_KEY      # Google AI Studio 키 입력
 npx wrangler deploy                     # https://digging-api.<계정>.workers.dev 주소가 나옴
+npx wrangler secret put GEMINI_KEY      # Google AI Studio 키 입력
 ```
 
 마지막에 나온 주소를 `index.html`의 `const API=''` 안에 넣으면 앱이 서버를 씁니다.
