@@ -176,7 +176,7 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 const $=s=>document.querySelector(s);
 const HOLD=800, WAIT=180, WEEK=6048e5;
 /* 곡 분석 서버 (Cloudflare Worker + D1). 배포한 주소를 넣으면 모든 사용자가 분석을 함께 쓰고, 제미나이 키가 없어도 돼요 */
-const API='';
+const API='https://digging-api.shinnarag.workers.dev';
 const LABEL={'indie pop':'인디 팝','lo-fi':'로파이','dream pop':'드림팝','city pop':'시티팝','indie folk':'인디 포크','ambient':'앰비언트','deep house':'하우스','r&b soul':'알앤비·소울','한국 인디':'한국 인디','bedroom pop':'베드룸 팝','shoegaze':'슈게이즈','jazz hop':'재즈 힙합'};
 const MOODS={'잔잔한':'calm acoustic','신나는':'upbeat feel good','새벽 감성':'late night chill','몽환적인':'dreamy ethereal','따뜻한':'warm cozy','쓸쓸한':'melancholy indie','집중할 때':'focus instrumental','드라이브':'night drive'};
 for(const m in MOODS)LABEL[MOODS[m]]=m;
