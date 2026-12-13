@@ -497,7 +497,7 @@ function keep(){
  if(!cur)return;
  const cm=colAdd(cur);
  const old=savedOf(cur);
- if(old){old.n=(old.n||1)+1;S.saved=[old,...S.saved.filter(x=>x!==old)];store();mark();buzz(30);toast(cm||'이미 담은 곡이라 보관함 맨 위로 올렸어요');return}
+ if(old){old.n=(old.n||1)+1;S.saved=[old,...S.saved.filter(x=>x!==old)];store();mark();buzz(30);toast(cm||'이미 담은 곡이라 보관함 맨 위로 올렸어요');analyze(old);return}
  S.saved.unshift({id:cur.id,title:cur.title,artist:cur.artist,seed:cur.seed});
  if(cur.seed)S.w[cur.seed]=(S.w[cur.seed]||0)+2;
  if(cur.topic&&!S.artists.includes(cur.artist)&&!SEEDS.includes(cur.artist))S.artists=[cur.artist,...S.artists].slice(0,8);
@@ -623,10 +623,12 @@ function buildLists(){
  const name=k=>Object.entries(lab[k]).sort((a,b)=>b[1]-a[1])[0][0];
  const min=all.length<40?3:5,out=[];
  const mixIn=arr=>{const a=arr.filter(x=>isSaved(x)),b=arr.filter(x=>!isSaved(x)),o=[];for(let i=0;o.length<arr.length;i++){if(a[i])o.push(a[i]);if(b[i])o.push(b[i])}return o};
- const qOf=arr=>[...new Set(arr.flatMap(x=>A[x.id]?.q||[]))];
- const myQ=qOf(S.saved);
+ const qOf=(arr,k)=>{const per=arr.map(x=>A[x.id]?.q||[]).filter(q=>q.length),out=[];if(!per.length)return out;   /* 곡 전체에 고르게: 앞쪽 몇 곡만이 아니라 목록 전체에서 k곡을 띄엄띄엄 골라 그 곡의 검색어를 씀 */
+  const step=per.length/Math.min(k,per.length);for(let i=0;i<per.length&&out.length<k;i+=step){const qs=per[Math.floor(i)];const q=qs[Math.random()*qs.length|0];if(!out.includes(q))out.push(q)}return out};
+ const nq=a=>Math.min(3,1+Math.floor(a.length/5));
+ const myQ=qOf(S.saved,Math.min(4,1+Math.floor(S.saved.length/5)));
  const mix=all.filter(x=>!isSaved(x)&&sim(x)>0).sort((a,b)=>sim(b)-sim(a)).slice(0,25);
- if(mix.length>=min||(mix.length&&myQ.length))out.push({name:'나를 위한 디깅 믹스',sub:'담은 곡과 결이 비슷한 새 곡',songs:mix,q:myQ.slice(0,3),mix:true});
+ if(mix.length>=min||(mix.length&&myQ.length))out.push({name:'나를 위한 디깅 믹스',sub:'담은 곡과 결이 비슷한 새 곡',songs:mix,q:myQ,mix:true});
  const rank=k=>(tw[k]||0)*3+Math.log(idx[k].length);
  for(const k of Object.keys(idx).filter(k=>idx[k].length>=min).sort((a,b)=>rank(b)-rank(a))){
   if(out.length>=8)break;
@@ -635,7 +637,7 @@ function buildLists(){
   const co={};idx[k].forEach(x=>new Set(x.g.map(tk)).forEach(c=>{if(c!==k)co[c]=(co[c]||0)+1}));
   const c2=Object.entries(co).sort((a,b)=>b[1]-a[1])[0];
   const nm=name(k)+(c2&&c2[1]>=2?' · '+name(c2[0]):'');
-  out.push({name:nm,sub:'',songs:mixIn([...idx[k]].sort((a,b)=>sim(b)-sim(a)).slice(0,30)),q:[...qOf(idx[k]).slice(0,2),nm.replace(/ · /g,' ')]});
+  out.push({name:nm,sub:'',songs:mixIn([...idx[k]].sort((a,b)=>sim(b)-sim(a)).slice(0,30)),q:[...qOf(idx[k].filter(x=>isSaved(x)).length?idx[k].filter(x=>isSaved(x)):idx[k],nq(idx[k])),nm.replace(/ · /g,' ')]});
  }
  return out;
 }
@@ -667,8 +669,8 @@ async function widen(p){
  p.wide=true;if(!KEY||!p.q?.length)return 0;
  const a=p.songs.filter(x=>isSaved(x)).length,need=Math.min(15,Math.max(p.mix?12:6,a)-(p.songs.length-a));
  if(need<=0)return 0;
- const got=[],per=Math.ceil(need/Math.min(2,p.q.length));
- for(const q of p.q.slice(0,2)){
+ const m=Math.min(3,p.q.length),got=[],per=Math.ceil(need/m);
+ for(const q of p.q.slice(0,m)){
   let items=[];try{items=await search(q)}catch(e){break}
   let k=0;for(const i of items){
    if(got.length>=need||k>=per)break;
@@ -733,13 +735,24 @@ async function colStart(name,q){
  if(cur&&!busy)next('col');else if(!cur)boot();
 }
 /* 주제 검색어 + 이 모음집에 담은 곡의 분석에서 나온 비슷한 곡 검색어로 찾음 (이미 저장된 분석만 씀) */
+/* 모음집 다음 곡: 담은 곡이 늘수록 주제 검색어보다 담은 곡들의 분석 검색어(비슷한 곡 찾기)에 무게를 둠.
+   n곡을 담았으면 주제 검색어 가중치는 4에서 점점 줄고(최소 1), 담은 곡 검색어는 1+n/4, 최근 3곡은 +1.
+   방금 담은 곡이 아직 분석 중이면 최대 4초 기다렸다가 그 결과까지 반영 */
 async function colPick(c){
- const base=[...new Set([...c.q,...c.songs.flatMap(t=>A[t.id]?.q||[]).slice(-4)])];
- const qs=base.length?base:[c.name];   /* 주제 이름 자체로는 찾지 않음 (제목에 그 말이 든 곡만 나오므로) */
- const order=[...qs].sort(()=>Math.random()-.5);
- for(const q of order.slice(0,4)){
+ const last=c.songs[c.songs.length-1];
+ for(let i=0;last&&!A[last.id]&&pending.has(last.id)&&i<16;i++)await new Promise(f=>setTimeout(f,250));
+ const n=c.songs.length,w=new Map(),add=(q,v)=>{q=String(q||'').trim();if(q)w.set(q,(w.get(q)||0)+v)};
+ c.q.forEach(q=>add(q,Math.max(1,4-n*.5)));
+ c.songs.forEach((t,i)=>{const r=i>=n-3?1:0,qs=A[t.id]?.q||[];
+  if(qs.length)qs.forEach(q=>add(q,1+n*.25+r));else if(t.artist)add(t.artist,.5+r*.5)});
+ if(!w.size)add(c.name,1);
+ const pool=[...w],order=[];
+ while(pool.length&&order.length<4){let r=Math.random()*pool.reduce((a,x)=>a+x[1],0),k=pool.findIndex(x=>(r-=x[1])<0);if(k<0)k=0;order.push(pool.splice(k,1)[0][0])}
+ const cnt={};c.songs.forEach(t=>{const a=(t.artist||'').toLowerCase();if(a)cnt[a]=(cnt[a]||0)+1});
+ for(const q of order){
   const items=(await search(q)).filter(i=>!LONG.test(i.title)&&!S.seen.includes(i.id)&&!c.songs.some(x=>same(x,i)));
-  if(items.length){const top=items.slice(0,15);return{...top[Math.random()*top.length|0],seed:''}}
+  const fresh=items.filter(i=>(cnt[(i.artist||'').toLowerCase()]||0)<2),use=fresh.length?fresh:items;
+  if(use.length){const top=use.slice(0,10);return{...top[Math.random()*top.length|0],seed:''}}
  }
  return null;
 }
