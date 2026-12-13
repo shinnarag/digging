@@ -186,7 +186,7 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 .keys kbd{font:inherit;padding:1px 7px;margin:0 2px;border-radius:6px;background:var(--faint);color:rgba(255,255,255,.75)}
 body{min-width:240px}
 /* 작은 창: 플레이어 모양은 그대로 두고 글자와 여백만 줄임 (영상은 늘 200×200 이상) */
-@media (max-height:640px){
+@media (max-height:640px) and (max-width:719px),(max-height:559px){
  #bar{padding:2px 8px 2px 18px}#bar a{height:38px}
  #discover{padding:2px 12px 10px}
  #discover{justify-content:center}
@@ -202,7 +202,7 @@ body{min-width:240px}
 }
 @media (max-height:470px){.cap,.tm{display:none}.info{padding-top:10px}}
 /* 데스크탑: 가운데 큰 플레이어, 양옆에 게이지 */
-@media (min-width:900px) and (min-height:641px){
+@media (min-width:720px) and (min-height:560px){
  #app{max-width:1240px}
  #bar{padding:10px 24px 6px 32px}.logo{font-size:22px}
  #discover{padding:6px 32px 18px;align-items:center}
@@ -597,7 +597,7 @@ function fly(dx,dy,kind){
 
 /* 창 크기에 맞춰 카드 너비를 정함: 영상(16:9)과 제목·컨트롤이 모두 화면 안에 들어가는 가장 큰 크기.
    그래서 어떤 창 크기에서도 영상이 잘리지 않고 통째로 줄어듦 (영상은 200×200 아래로는 안 줄임) */
-const DESK=window.matchMedia?matchMedia('(min-width:900px) and (min-height:641px)'):{matches:false};
+const DESK=window.matchMedia?matchMedia("(min-width:720px) and (min-height:560px)"):{matches:false};
 function natural(el){if(!el||getComputedStyle(el).display==='none')return 0;const cs=getComputedStyle(el);let h=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
  for(const c of el.children){if(c.offsetParent===null&&getComputedStyle(c).position!=='fixed')continue;const m=getComputedStyle(c);if(m.position==='absolute')continue;h+=c.offsetHeight+parseFloat(m.marginTop)+parseFloat(m.marginBottom)}
  return Math.max(h,parseFloat(cs.minHeight)||0)}
