@@ -77,6 +77,8 @@ h2{font-size:clamp(26px,7.6vw,34px);font-weight:800;line-height:1.15;letter-spac
 #keep.on{color:var(--heart)}#keep.on svg{fill:currentColor}
 #toast{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));translate:-50% 8px;max-width:86%;background:rgba(255,255,255,.96);color:#111;font-size:14px;font-weight:600;padding:10px 18px;border-radius:22px;opacity:0;transition:opacity .2s,translate .2s;pointer-events:none;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #toast.on{opacity:1;translate:-50% 0}
+#toast.mid{top:50%;bottom:auto;translate:-50% -50%;scale:.94;background:rgba(0,0,0,.42);color:#fff;font-size:13px;padding:8px 15px;box-shadow:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:opacity .25s,scale .25s}
+#toast.mid.on{translate:-50% -50%;scale:1}
 .top{display:flex;align-items:center;margin:0 -12px 4px}
 .top a,.top>button{width:44px;height:44px;display:grid;place-items:center;flex:none}
 h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:4px 0 6px;line-height:1.1}
@@ -647,20 +649,21 @@ function mark(){
  $('#hint').hidden=S.used||S.saved.length>0;
 }
 let toastT;
-function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),Math.max(1800,m.length*70))}
+/* mid: 곡을 담았을 때. 화면 가운데에 작고 반투명하게 1초쯤 떴다 사라짐 */
+function toast(m,mid){const e=$('#toast');e.textContent=m;e.classList.toggle('mid',!!mid);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),mid?Math.max(1100,m.length*45):Math.max(1800,m.length*70))}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function keep(){
  if(!cur)return;
  /* 모음집을 모으는 중이면 그 모음집에만 담음. 보관함, 취향 가중치, 아티스트 목록은 건드리지 않음 (분석은 모음집 다음 곡 찾기에 씀) */
- if(colNow()){const cm=colAdd(cur);mark();buzz([40,40,90]);toast(cm);analyze(cur);return}
+ if(colNow()){const cm=colAdd(cur);mark();buzz([40,40,90]);toast(cm,1);analyze(cur);return}
  const cm='';
  const old=savedOf(cur);
- if(old){old.n=(old.n||1)+1;S.saved=[old,...S.saved.filter(x=>x!==old)];store();mark();buzz(30);toast(cm||'이미 담은 곡이라 보관함 맨 위로 올렸어요');analyze(old);return}
+ if(old){old.n=(old.n||1)+1;S.saved=[old,...S.saved.filter(x=>x!==old)];store();mark();buzz(30);toast(cm||'이미 담은 곡이라 보관함 맨 위로 올렸어요',1);analyze(old);return}
  S.saved.unshift({id:cur.id,title:cur.title,artist:cur.artist,seed:cur.seed});
  if(cur.seed)S.w[cur.seed]=(S.w[cur.seed]||0)+2;
  if(cur.topic&&!S.artists.includes(cur.artist)&&!SEEDS.includes(cur.artist))S.artists=[cur.artist,...S.artists].slice(0,8);
  if(cur.topic)report(cur.artist,'kept');
- store();mark();buzz([40,40,90]);toast(cm||'보관함에 담았어요');analyze(cur);
+ store();mark();buzz([40,40,90]);toast(cm||'보관함에 담았어요',1);analyze(cur);
 }
 function unkeep(id){
  const t=S.saved.find(x=>x.id===id);if(!t)return;
