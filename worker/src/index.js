@@ -2,6 +2,7 @@
    GET  /analysis?ids=a,b,c  저장된 분석을 돌려줌 (최대 50곡)
    POST /analyze {id}        없으면 제미나이로 분석해서 저장하고 돌려줌
    GET  /analyses.csv        전체 분석 표 (구글 시트에서 불러오기용, 읽기 전용)
+   GET  /pool                플레이리스트용 분석 묶음 (곡 id, 제목, 아티스트, 태그). 10분 캐시
    제미나이 키는 Worker 비밀값 GEMINI_KEY 에만 둠 */
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const MODEL = 'gemini-flash-latest';
@@ -54,6 +55,16 @@ export default {
         await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
           .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
         return json({ ...res, from: mode === 'text' ? 'title' : 'video' });
+      }
+      if (req.method === 'GET' && url.pathname === '/pool') {
+        const cache = caches.default, key = new Request(url.origin + '/pool');
+        let hit = await cache.match(key);
+        if (!hit) {
+          const { results } = await env.DB.prepare('SELECT id, title, artist, tags FROM analyses ORDER BY created_at DESC LIMIT 3000').all();
+          hit = new Response(JSON.stringify(results.map(r => ({ id: r.id, t: r.title || '', a: r.artist || '', g: JSON.parse(r.tags) }))), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=600' } });
+          await cache.put(key, hit.clone());
+        }
+        return new Response(hit.body, { headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=600' } });
       }
       if (req.method === 'GET' && url.pathname === '/analyses.csv') {
         const { results } = await env.DB.prepare('SELECT id, title, artist, tags, queries, model, created_at FROM analyses ORDER BY created_at DESC LIMIT 5000').all();

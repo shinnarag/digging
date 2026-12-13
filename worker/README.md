@@ -21,6 +21,7 @@ npx wrangler secret put GEMINI_KEY      # Google AI Studio 키 입력
 
 - `GET /analysis?ids=a,b,c` 저장된 분석을 돌려줌 (한 번에 50곡까지)
 - `GET /analyses.csv` 전체 분석을 표로 (구글 시트 `=IMPORTDATA("https://digging-api.shinnarag.workers.dev/analyses.csv")`)
+- `GET /pool` 플레이리스트를 만들 때 쓰는 분석 묶음 (최근 3,000곡, 10분 캐시)
 - `POST /analyze {"id":"유튜브 영상 id"}` 저장된 게 없으면 제미나이로 분석해 저장
 - 분석 요청은 `ALLOWED_ORIGINS`에 적은 사이트에서만 받고, 하루 새 분석은 `DAILY_LIMIT`곡까지
 - 곡 제목과 채널은 브라우저가 보낸 값이 아니라 유튜브에서 직접 받아 씀
