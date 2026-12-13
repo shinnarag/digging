@@ -44,17 +44,21 @@ export default {
 
         const meta = await oembed(id);
         if (!meta) return json({ error: '유튜브에서 곡을 찾지 못했어요' }, 404);
-        let res;
-        try { res = await gemini(env, id, meta, true); } catch (e) { res = await gemini(env, id, meta, false); }
-        if (!res.tags.length) return json({ error: '분석 결과가 비었어요' }, 502);
+        /* 영상 1분 → 영상 전체 → 제목·아티스트만. 영상을 못 여는 곡(권한 거부, 차단)은 제목으로라도 분석 */
+        let res = null, mode = '', last = null;
+        for (const m of ['clip', 'full', 'text']) {
+          try { const r = await gemini(env, id, meta, m); if (r.tags.length) { res = r; mode = m; break; } }
+          catch (e) { last = e; if (e.status === 429) break; }
+        }
+        if (!res) return json({ error: last ? last.message : '분석 결과가 비었어요' }, last && last.status === 429 ? 429 : 502);
         await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), meta.title, meta.artist, MODEL, Date.now()).run();
-        return json(res);
+          .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
+        return json({ ...res, from: mode === 'text' ? 'title' : 'video' });
       }
       if (req.method === 'GET' && url.pathname === '/analyses.csv') {
-        const { results } = await env.DB.prepare('SELECT id, title, artist, tags, queries, created_at FROM analyses ORDER BY created_at DESC LIMIT 5000').all();
-        const rows = [['분석일', '곡', '아티스트', '태그', '비슷한 곡 검색어', '유튜브']];
-        for (const r of results) rows.push([kst(r.created_at), r.title || '', r.artist || '', JSON.parse(r.tags).join(' · '), JSON.parse(r.queries).join(' / '), 'https://www.youtube.com/watch?v=' + r.id]);
+        const { results } = await env.DB.prepare('SELECT id, title, artist, tags, queries, model, created_at FROM analyses ORDER BY created_at DESC LIMIT 5000').all();
+        const rows = [['분석일', '곡', '아티스트', '태그', '비슷한 곡 검색어', '분석 방식', '유튜브']];
+        for (const r of results) rows.push([kst(r.created_at), r.title || '', r.artist || '', JSON.parse(r.tags).join(' · '), JSON.parse(r.queries).join(' / '), /text$/.test(r.model || '') ? '제목·아티스트만' : '영상', 'https://www.youtube.com/watch?v=' + r.id]);
         return new Response(rows.map(row => row.map(csv).join(',')).join('\r\n') + '\r\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'max-age=300' } });
       }
       return json({ error: 'not found' }, 404);
@@ -82,23 +86,44 @@ async function oembed(id) {
   return { title: String(j.title || '').slice(0, 200), artist: String(j.author_name || '').replace(/ - Topic$/, '').slice(0, 100) };
 }
 
-async function gemini(env, id, t, clip) {
-  const part = { fileData: { fileUri: 'https://www.youtube.com/watch?v=' + id } };
-  if (clip) part.videoMetadata = { startOffset: '30s', endOffset: '90s' };
+async function gemini(env, id, t, mode) {
+  const parts = [];
+  if (mode !== 'text') {
+    const part = { fileData: { fileUri: 'https://www.youtube.com/watch?v=' + id } };
+    if (mode === 'clip') part.videoMetadata = { startOffset: '30s', endOffset: '90s' };
+    parts.push(part);
+  }
+  const how = mode === 'text'
+    ? `영상은 볼 수 없으니, 곡 정보와 이 아티스트에 대해 아는 내용으로 이 곡을 분석해 주세요. 곡 정보: "${t.title}" / ${t.artist}.`
+    : `이 영상의 음악을 듣고 분석해 주세요. 곡 정보: "${t.title}" / ${t.artist}.`;
+  parts.push({ text: how + `\ntags: 장르, 분위기, 악기, 보컬 특징을 한국어 짧은 태그 4~6개로.\nqueries: 이 곡과 비슷한 느낌의 다른 곡을 유튜브에서 찾을 영어 검색어 2개. 아티스트 이름과 곡 제목은 넣지 말고 장르와 분위기 중심으로.` });
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
     body: JSON.stringify({
-      contents: [{ parts: [part, { text: `이 영상의 음악을 듣고 분석해 주세요. 곡 정보: "${t.title}" / ${t.artist}.\ntags: 장르, 분위기, 악기, 보컬 특징을 한국어 짧은 태그 4~6개로.\nqueries: 이 곡과 비슷한 느낌의 다른 곡을 유튜브에서 찾을 영어 검색어 2개. 아티스트 이름과 곡 제목은 넣지 말고 장르와 분위기 중심으로.` }] }],
+      contents: [{ parts }],
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: { type: 'OBJECT', properties: { tags: { type: 'ARRAY', items: { type: 'STRING' } }, queries: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['tags', 'queries'] },
       },
     }),
   });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error && j.error.message || '분석 실패');
-  const o = JSON.parse(j.candidates[0].content.parts.map(p => p.text || '').join(''));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = String(j.error && j.error.message || '');
+    const e = new Error(
+      r.status === 429 ? '제미나이 사용 한도에 걸렸어요. 잠시 뒤 다시 해 주세요'
+      : /api key/i.test(msg) ? '서버의 제미나이 키를 확인해 주세요'
+      : r.status === 403 ? '제미나이가 이 곡의 영상을 열 권한이 없어요'
+      : '제미나이 분석 실패: ' + msg.slice(0, 80));
+    e.status = r.status;
+    throw e;
+  }
+  const c = j.candidates && j.candidates[0];
+  const text = (c && c.content && c.content.parts || []).map(p => p.text || '').join('');
+  if (!text) throw new Error('제미나이가 이 곡 분석을 거절했어요 (' + ((j.promptFeedback && j.promptFeedback.blockReason) || (c && c.finishReason) || '빈 응답') + ')');
+  let o;
+  try { o = JSON.parse(text); } catch (e) { throw new Error('분석 결과를 읽지 못했어요'); }
   const clean = (a, n) => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 60)).slice(0, n);
   return { tags: clean(o.tags, 6), q: clean(o.queries, 2) };
 }

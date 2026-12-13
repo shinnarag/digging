@@ -223,7 +223,7 @@ async function gemini(t,clip){
 const canAI=()=>!!(API||GKEY);
 async function server(t){
  const r=await fetch(API+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:t.id})});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'분석 서버에 연결하지 못했어요');
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'분석 서버에 연결하지 못했어요');e.status=r.status;throw e}
  return{tags:j.tags||[],q:j.q||[]};
 }
 /* 다른 사람이 이미 분석한 곡은 서버에서 받아 옴 */
@@ -243,10 +243,10 @@ async function analyze(t){
  if(!canAI()||A[t.id]||pending.has(t.id))return;
  pending.add(t.id);if(location.hash==='#library')lib();
  try{
-  let res;if(API)res=await server(t);else try{res=await gemini(t,true)}catch(e){res=await gemini(t,false)}
+  let res;if(API)try{res=await server(t)}catch(e){if(e.status!==429)throw e;await new Promise(f=>setTimeout(f,20000));res=await server(t)}else try{res=await gemini(t,true)}catch(e){res=await gemini(t,false)}
   if(!res.tags.length)throw new Error('분석 결과가 비었어요');
   A[t.id]=res;set('yt-tags-v1',A);
- }catch(e){toast('AI 분석 실패: '+String(e.message).slice(0,80))}
+ }catch(e){toast('AI 분석 실패: '+String(e.message).slice(0,60)+' · 보관함에서 다시 할 수 있어요')}
  pending.delete(t.id);if(location.hash==='#library')lib();
 }
 
@@ -313,7 +313,7 @@ function mark(){
  $('#hint').hidden=S.used||S.saved.length>0;
 }
 let toastT;
-function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),Math.max(1800,m.length*70))}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function keep(){
  if(!cur||isSaved(cur.id))return;
