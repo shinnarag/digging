@@ -711,17 +711,31 @@ function colBar(){
  const c=colNow();$('#colbar').hidden=!c;if(!c)return;
  $('#coln').textContent=c.name;$('#colc').textContent=c.songs.length+'/'+COLN;$('#colp').style.width=c.songs.length/COLN*100+'%';
 }
-function colStart(name,q){
+async function colStart(name,q){
  name=String(name).trim().slice(0,40);if(!name)return;
  let c=S.cols.find(x=>!x.done&&x.name===name);
- if(!c){c={id:Date.now().toString(36),name,q:(q||[name]).slice(0,4),songs:[],done:false,t:Date.now()};S.cols=[c,...S.cols].slice(0,30)}
+ if(!c){c={id:Date.now().toString(36),name,q:(q||[name]).slice(0,4),songs:[],done:false,t:Date.now(),own:!THEMES[name]};S.cols=[c,...S.cols].slice(0,30)}
  S.colOn=c.id;Q=[];QN='';store();colBar();mark();
  location.hash='';
- if(KEY&&S.setup){if(cur&&!busy)next('col');else if(!cur)boot()}
+ if(!KEY||!S.setup)return;
+ /* 직접 쓴 주제는 처음 한 번 서버 AI가 장르·분위기 검색어로 바꿔 둠. 실패하면 주제 문구 그대로 찾고 다음에 다시 시도 */
+ if(!THEMES[c.name]&&!c.ai&&API&&!busy){
+  busy=true;$('#title').textContent='주제에 어울리는 소리를 고르는 중…';$('#artist').textContent='';
+  try{
+   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+   const r=await fetch(API+'/theme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:name}),signal:ac.signal});clearTimeout(tm);
+   const j=await r.json().catch(()=>({}));
+   const qs=(Array.isArray(j.q)?j.q:[]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,60)).slice(0,4);
+   if(r.ok&&qs.length){c.q=qs;c.ai=true;store()}
+  }catch(e){}
+  busy=false;
+ }
+ if(cur&&!busy)next('col');else if(!cur)boot();
 }
 /* 주제 검색어 + 이 모음집에 담은 곡의 분석에서 나온 비슷한 곡 검색어로 찾음 (이미 저장된 분석만 씀) */
 async function colPick(c){
- const qs=[...new Set([...c.q,...c.songs.flatMap(t=>A[t.id]?.q||[]).slice(-4),c.name])];
+ const base=[...new Set([...c.q,...c.songs.flatMap(t=>A[t.id]?.q||[]).slice(-4)])];
+ const qs=base.length?base:[c.name];   /* 주제 이름 자체로는 찾지 않음 (제목에 그 말이 든 곡만 나오므로) */
  const order=[...qs].sort(()=>Math.random()-.5);
  for(const q of order.slice(0,4)){
   const items=(await search(q)).filter(i=>!LONG.test(i.title)&&!S.seen.includes(i.id)&&!c.songs.some(x=>same(x,i)));
@@ -744,7 +758,7 @@ function themes(){
  const open=S.cols.filter(c=>!c.done),m=$('#tmine');m.textContent='';$('#tmh').hidden=!open.length;
  m.append(...open.map(c=>el('button',{textContent:c.name+'  '+c.songs.length+'/'+COLN,onclick:()=>colStart(c.name,c.q)})));
 }
-$('#tf').onsubmit=e=>{e.preventDefault();const v=$('#tin').value.trim().slice(0,40);if(!v)return;$('#tin').value='';colStart(v,[v,v+' 노래'])};
+$('#tf').onsubmit=e=>{e.preventDefault();const v=$('#tin').value.trim().slice(0,40);if(!v)return;$('#tin').value='';colStart(v,[v,v+' 노래'])};   /* 서버 변환이 안 될 때만 쓰는 예비 검색어 */
 $('#colx').onclick=()=>{S.colOn='';store();colBar();mark();toast('모으던 모음집은 보관함에 남겨 둘게요')};
 
 /* 취향 고르기: 1 순간 → 2 소리 → 3 아티스트 */
