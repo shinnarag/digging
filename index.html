@@ -107,11 +107,13 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:4px 0 6px;line-he
 #plmenu{position:relative;display:flex;flex-direction:column;align-items:flex-end;margin:-6px -4px 6px;gap:2px}
 #plmenu button{min-height:40px;padding:0 12px;font-size:14px;color:var(--dim);border-radius:12px}
 #plmenu button.dn{color:var(--heart)}
-.plist .hd,.plist .rm{flex:none;width:40px;height:44px;display:grid;place-items:center;padding:0;color:var(--dim)}
+.plist li.cl{display:block;overflow:hidden}
+.plist .sw{display:flex;align-items:center;gap:4px;width:calc(100% + 76px);transition:transform .25s cubic-bezier(.2,.8,.3,1)}
+.plist .sw>button:first-child{flex:1;min-width:0;touch-action:pan-y}
+.plist .hd{flex:none;width:40px;height:44px;display:grid;place-items:center;padding:0;color:var(--dim)}
+.plist .rm,.plist .rm:hover{flex:none;width:72px;height:44px;padding:0;border-radius:12px;background:var(--heart);color:#fff;font-size:14px;font-weight:700}
 .plist .hd{cursor:grab;touch-action:none;opacity:.55}
-.plist .hd svg,.plist .rm svg{width:20px}
-.plist .rm{color:var(--heart);display:none}
-#pl.edit .plist .rm{display:grid}
+.plist .hd svg{width:20px}
 .plist li.drag{position:relative;z-index:2;background:#1b1d24;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:grabbing}
 .plist li.drag .hd{cursor:grabbing;opacity:1}
 .plist button{width:100%;display:flex;align-items:center;gap:13px;padding:8px 0;text-align:left}
@@ -293,7 +295,7 @@ body{min-width:240px}
     </div>
     <div class="ctl">
       <button id="skip" aria-label="제외" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <i class="sp" aria-hidden="true"></i>
+      <button id="sh" class="rp" aria-label="랜덤 듣기 꺼짐" title="랜덤 듣기"><svg viewBox="0 0 24 24"><path d="M4 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H20M17 14l3 3-3 3M4 17h3.5c1.2 0 2.1-.4 2.9-1.1M14.1 8.1C14.9 7.4 15.8 7 17 7h3M17 4l3 3-3 3"/></svg></button>
       <button id="pp" aria-label="재생"><svg viewBox="0 0 24 24"><path id="pi" d="M8 5v14l11-7z"/></svg></button>
       <button id="keep" aria-label="보관" hidden><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg></button>
       <button id="rp" class="rp"><svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/></svg><b id="rp1">1</b></button>
@@ -348,7 +350,7 @@ body{min-width:240px}
 
   <main id="pl" hidden>
     <div class="top"><a href="#library" aria-label="보관함으로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><i class="sp"></i><button id="plset" aria-label="모음집 관리" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
-    <div id="plmenu"><button id="pledit">곡 빼기</button><button id="pldel" class="dn">모음집 지우기</button></div>
+    <div id="plmenu"><button id="pldel" class="dn">모음집 지우기</button></div>
     <div id="plcv" class="mos big"></div>
     <h1 id="pln"></h1>
     <p class="note" id="plm"></p>
@@ -526,7 +528,7 @@ async function next(kind){
   catch(e){$('#title').textContent=e.message;$('#artist').textContent='';cur=null}
   busy=false;return;
  }
- if(!Q.length&&QN&&LIST.length&&(S.rp||'all')==='all')Q=LIST.slice();   /* 목록 반복: 끝까지 들으면 처음부터 */
+ if(!Q.length&&QN&&LIST.length&&(S.rp||'all')==='all')Q=S.sh?mix(LIST.filter(x=>x.id!==cur?.id)):LIST.slice();   /* 목록 반복: 끝까지 들으면 처음부터 (랜덤이면 다시 섞어서) */
  if(Q.length){load(Q.shift());busy=false;return}
  if(QN){toast(QN+' 플레이리스트를 다 들었어요');QN='';LIST=[]}
  try{
@@ -793,16 +795,19 @@ function lists(){
 function plView(){
  if(!PL){location.hash='library';return}
  const p=PL,c=p.col&&S.cols.find(x=>x.id===p.col);
- if(plView.p!==p){plView.p=p;PLM=PLE=false}
+ if(plView.p!==p){plView.p=p;PLM=false}
  mosaic($('#plcv'),p.songs);$('#pln').textContent=p.name;
  const a=p.songs.filter(x=>isSaved(x)).length;
  $('#plm').textContent=c?p.songs.length+'곡 · 내 모음집'+(c.done?' · 꽉 참':''):p.songs.length+'곡 · 담은 곡 '+a+' · 새 곡 '+(p.songs.length-a);
  $('#plgo').hidden=!p.songs.length;$('#plcol').hidden=!(c&&!c.done);$('#plset').hidden=!c;
- $('#pl').classList.toggle('ed',!!(c&&PLM));$('#pl').classList.toggle('edit',!!(c&&PLE));$('#plset').setAttribute('aria-expanded',String(!!(c&&PLM)));$('#pledit').textContent=PLE?'곡 빼기 끝내기':'곡 빼기';
+ $('#pl').classList.toggle('ed',!!(c&&PLM));$('#plset').setAttribute('aria-expanded',String(!!(c&&PLM)));
  const ul=$('#plist');ul.textContent='';
- ul.append(...p.songs.map((x,i)=>{const li=el('li',{},el('button',{onclick:()=>playFrom(p.songs.indexOf(x))},cover(x.id),el('span',{},el('b',{textContent:x.title}),el('small',{textContent:x.artist})),c?'':isSaved(x)?el('i',{textContent:'♥'}):el('i',{className:'nw',textContent:'새 곡'})));li.dataset.id=x.id;
-  if(c){const rm=el('button',{className:'rm',title:'빼기',onclick:()=>colRemove(c,x)});rm.setAttribute('aria-label',x.title+' 모음집에서 빼기');rm.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg>';
-   const hd=el('button',{className:'hd',title:'끌어서 순서 바꾸기'});hd.setAttribute('aria-label',x.title+' 순서 바꾸기, 위아래 화살표');hd.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';dragRow(hd,li,c);li.prepend(rm);li.append(hd)}
+ ul.append(...p.songs.map(x=>{const b=el('button',{onclick:()=>{if(b.sw){b.sw=false;return}if(swOpen()){swClose();return}playFrom(p.songs.indexOf(x))}},cover(x.id),el('span',{},el('b',{textContent:x.title}),el('small',{textContent:x.artist})),c?'':isSaved(x)?el('i',{textContent:'♥'}):el('i',{className:'nw',textContent:'새 곡'}));
+  if(!c)return el('li',{},b);
+  const rm=el('button',{className:'rm',textContent:'빼기',onclick:()=>colRemove(c,x),onfocus:()=>swOpen(li)});rm.setAttribute('aria-label',x.title+' 모음집에서 빼기');
+  const hd=el('button',{className:'hd',title:'끌어서 순서 바꾸기'});hd.setAttribute('aria-label',x.title+' 순서 바꾸기, 위아래 화살표');hd.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
+  const sw=el('div',{className:'sw'},b,hd,rm),li=el('li',{className:'cl'},sw);li.dataset.id=x.id;
+  dragRow(hd,li,c);swipeRow(b,li);
   return li}));
  if(!c&&!p.wide)widen(p).then(n=>{if(n&&PL===p&&location.hash==='#pl')plView()});
 }
@@ -830,24 +835,48 @@ async function widen(p){
 function playFrom(i){
  if(colNow()){S.colOn='';store();colBar()}
  const to=x=>({id:x.id,title:x.title,artist:x.artist,seed:''});
- LIST=PL.songs.map(to);Q=LIST.slice(i+1);QN=PL.name;
+ LIST=PL.songs.map(to);Q=rest(i);QN=PL.name;
  location.hash='';load(to(PL.songs[i]));toast(QN+' 재생');
 }
-$('#plgo').onclick=()=>playFrom(0);
+$('#plgo').onclick=()=>playFrom(S.sh&&PL?Math.random()*PL.songs.length|0:0);
 /* 반복: 목록 반복(기본) → 한 곡 반복 → 반복 끔 */
 const RPN={all:'목록 반복',one:'한 곡 반복',off:'반복 끔'};
 function rpUI(){const m=S.rp||'all',b=$('#rp');b.classList.toggle('on',m!=='off');b.classList.toggle('one',m==='one');b.setAttribute('aria-label',RPN[m]);b.title=RPN[m]}
 $('#rp').onclick=()=>{const m=S.rp||'all';S.rp=m==='all'?'one':m==='one'?'off':'all';store();rpUI();toast(RPN[S.rp])};
 rpUI();
+/* 랜덤 듣기: 켜면 플레이리스트·모음집을 섞어서 들음 (목록 반복과 같이 쓰면 한 바퀴 돌 때마다 다시 섞음) */
+function mix(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function rest(k){return S.sh?mix(LIST.filter((_,i)=>i!==k)):LIST.slice(k+1)}
+function shUI(){const b=$('#sh');b.classList.toggle('on',!!S.sh);b.setAttribute('aria-label',S.sh?'랜덤 듣기 켜짐':'랜덤 듣기 꺼짐');b.setAttribute('aria-pressed',String(!!S.sh))}
+$('#sh').onclick=()=>{S.sh=!S.sh;store();shUI();
+ if(QN&&LIST.length){const k=cur?LIST.findIndex(x=>x.id===cur.id):-1;Q=rest(k)}   /* 듣는 중이면 남은 곡 순서를 바로 바꿈 */
+ toast(S.sh?'랜덤 듣기':'순서대로 듣기')};
+shUI();
 $('#plcol').onclick=()=>{const c=S.cols.find(x=>x.id===PL?.col);if(c)colStart(c.name,c.q)};
 /* 모음집 관리: 위쪽 톱니를 누르면 '곡 빼기'와 '모음집 지우기'가 나옴. 순서는 곡 오른쪽 ≡ 를 잡고 끌어서 바꿈 */
-let PLM=false,PLE=false;
-$('#plset').onclick=()=>{PLM=!PLM;if(!PLM)PLE=false;plView()};
-$('#pledit').onclick=()=>{PLE=!PLE;plView()};
+let PLM=false;
+$('#plset').onclick=()=>{PLM=!PLM;plView()};
+/* 곡 빼기: 곡을 왼쪽으로 밀면 오른쪽에서 '빼기'가 나옴 (한 번에 한 곡만 열림). 위아래 순서는 ≡ 로 따로 */
+const SWW=76;
+function swOpen(li){const o=$('#plist .cl.open');if(li===undefined)return o;if(o&&o!==li)swClose();if(li){li.classList.add('open');li.firstChild.style.transform='translateX(-'+SWW+'px)'}return li}
+function swClose(){const o=$('#plist .cl.open');if(o){o.classList.remove('open');o.firstChild.style.transform=''}}
+function swipeRow(b,li){
+ let d=null;const sw=li.firstChild;
+ b.addEventListener('pointerdown',e=>{if(e.button)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,base:li.classList.contains('open')?-SWW:0}});
+ b.addEventListener('pointermove',e=>{
+  if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(!d.on){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;d.on=true;b.sw=true;try{b.setPointerCapture(e.pointerId)}catch(_){}sw.style.transition='none';if(!d.base)swClose()}
+  sw.style.transform='translateX('+Math.max(-SWW-24,Math.min(0,d.base+dx))+'px)';
+ });
+ const end=e=>{if(!d||e.pointerId!==d.id)return;const h=d;d=null;if(!h.on)return;sw.style.transition='';
+  const t=h.base+(e.clientX-h.x);if(t<-SWW/2)swOpen(li);else{li.classList.remove('open');sw.style.transform=''}
+  setTimeout(()=>{b.sw=false},50)};
+ b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+}
 function colSync(c){   /* 지금 이 모음집을 듣고 있으면 바뀐 순서·곡을 다음 곡 목록에 반영 */
  if(QN!==c.name||!LIST.length)return;
  const to=x=>({id:x.id,title:x.title,artist:x.artist,seed:''});LIST=c.songs.map(to);
- const k=cur?LIST.findIndex(x=>x.id===cur.id):-1;Q=LIST.slice(k+1);
+ const k=cur?LIST.findIndex(x=>x.id===cur.id):-1;Q=rest(k);
 }
 function colRemove(c,x){
  c.songs=c.songs.filter(y=>y.id!==x.id);if(PL&&PL.col===c.id)PL.songs=c.songs;
@@ -883,7 +912,7 @@ function dragRow(hd,li,c){
  });
 }
 $('#pldel').onclick=()=>{
- if(!confirm('이 모음집을 지울까요? 담은 곡은 보관함에 남아요'))return;PLM=PLE=false;
+ if(!confirm('이 모음집을 지울까요? 담은 곡은 보관함에 남아요'))return;PLM=false;
  S.cols=S.cols.filter(x=>x.id!==PL.col);if(S.colOn===PL.col)S.colOn='';store();colBar();mark();toast('모음집을 지웠어요');location.hash='library';
 };
 
@@ -954,7 +983,7 @@ function colAdd(t){
  c.songs.push({id:t.id,title:t.title,artist:t.artist});
  if(c.songs.length<COLN){store();colBar();return c.name+'에 담았어요'}
  c.done=true;S.colOn='';store();colBar();
- PL={name:c.name,sub:'내 모음집',songs:c.songs,col:c.id};{const to=x=>({id:x.id,title:x.title,artist:x.artist,seed:''});LIST=c.songs.map(to);Q=LIST.slice();QN=c.name}   /* 완성하면 바로 1번 곡부터 이어 듣기 (목록 반복이면 계속 돌아감) */
+ PL={name:c.name,sub:'내 모음집',songs:c.songs,col:c.id};{const to=x=>({id:x.id,title:x.title,artist:x.artist,seed:''});LIST=c.songs.map(to);Q=S.sh?mix(LIST.filter(x=>x.id!==t.id)):LIST.slice();QN=c.name}   /* 완성하면 바로 1번 곡부터 이어 듣기 (목록 반복이면 계속 돌아감) */
  return c.name+' 모음집이 꽉 찼어요 · 처음부터 이어서 들어요';
 }
 function themes(){
