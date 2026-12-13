@@ -170,6 +170,7 @@ h3{font-size:17px;font-weight:700;margin:22px 0 0}
 .chips button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--faint);color:var(--dim);font-weight:600}
 .chips button.on{background:#fff;color:#111}
 .chips:empty{display:none}
+.seg{gap:6px;margin:10px 0 2px}.seg button{min-height:36px;padding:0 13px;font-size:13px}
 label{font-size:14px;font-weight:600;color:var(--dim);margin-bottom:-6px}
 .tg{display:block;font-size:13px;color:var(--dim);margin-top:2px}
 .sm{flex:none;min-height:36px;padding:0 12px;border-radius:18px;background:var(--faint);font-size:13px;font-weight:600}
@@ -344,6 +345,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
       <h1 id="ptitle">요즘 어떤 순간에<br>음악을 들어요?</h1>
       <p class="note">끌리는 장면을 골라 주세요. 여러 개 골라도 돼요.</p>
       <div id="moods" class="scenes"></div>
+      <button class="ghost" id="mmore">다른 순간도 보기</button>
     </section>
     <section class="step" id="ps1" hidden>
       <h1>이런 소리는<br>어때요?</h1>
@@ -353,7 +355,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
     </section>
     <section class="step" id="ps2" hidden>
       <h1>좋아하는 아티스트가<br>있나요?</h1>
-      <p class="note">이름 일부만 쳐도 찾아 드려요. 넣어 둔 아티스트의 곡이 더 자주 나와요.</p>
+      <p class="note">이름 일부만 쳐도 찾아 드려요. 떠오르지 않으면 건너뛰어도 돼요.</p>
       <form id="af"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="ain" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="예: 뉴진, 잔나비, 요네즈" aria-label="아티스트 이름 검색"></form>
       <div id="sug" class="sug" role="listbox" aria-label="아티스트 추천"></div>
       <div id="favs" class="chips"></div>
@@ -368,10 +370,12 @@ body.paused .plist li.now b:before{animation-play-state:paused}
     <h1>어떤 주제로<br>모아 볼까요?</h1>
     <p class="note">주제에 맞는 곡을 넘기며 10곡을 담으면 모음집 하나가 완성돼요.</p>
     <form id="tf"><input id="tin" maxlength="40" autocomplete="off" enterkeyhint="go" placeholder="예: 비 오는 일요일 아침" aria-label="주제 직접 쓰기"><button class="btn">시작</button></form>
+    <div id="vo" class="chips seg" role="radiogroup" aria-label="새 모음집에 담을 곡"><button data-v="" class="on">모든 곡</button><button data-v="v">가사 있는 곡</button><button data-v="i">연주곡</button></div>
     <h3 id="tmh" hidden>모으던 모음집</h3>
     <div id="tmine" class="chips"></div>
     <h3>이런 주제는 어때요</h3>
     <div id="tps" class="scenes"></div>
+    <button class="ghost" id="tmore">다른 주제도 보기</button>
   </main>
 
   <main id="pl" hidden>
@@ -416,14 +420,15 @@ const $=s=>document.querySelector(s);
 const HOLD=800, WAIT=180, WEEK=6048e5;
 /* 곡 분석 서버 (Cloudflare Worker + D1). 배포한 주소를 넣으면 모든 사용자가 분석을 함께 쓰고, 제미나이 키가 없어도 돼요 */
 const API='https://digging-api.shinnarag.workers.dev';
-const LABEL={'indie pop':'인디 팝','lo-fi':'로파이','dream pop':'드림팝','city pop':'시티팝','indie folk':'인디 포크','ambient':'앰비언트','deep house':'하우스','r&b soul':'알앤비·소울','한국 인디':'한국 인디','bedroom pop':'베드룸 팝','shoegaze':'슈게이즈','jazz hop':'재즈 힙합'};
-const MOODS={'잔잔한':'calm acoustic','신나는':'upbeat feel good','새벽 감성':'late night chill','몽환적인':'dreamy ethereal','따뜻한':'warm cozy','쓸쓸한':'melancholy indie','집중할 때':'focus instrumental','드라이브':'night drive'};
+const LABEL={'indie pop':'인디 팝','lo-fi':'로파이','dream pop':'드림팝','city pop':'시티팝','indie folk':'인디 포크','ambient':'앰비언트','deep house':'하우스','r&b soul':'알앤비·소울','한국 인디':'한국 인디','bedroom pop':'베드룸 팝','shoegaze':'슈게이즈','jazz hop':'재즈 힙합','k-pop':'케이팝','한국 발라드':'발라드','한국 힙합':'한국 힙합','korean r&b':'한국 알앤비','트로트':'트로트','j-pop':'제이팝','anime song':'애니송','singer-songwriter':'싱어송라이터','acoustic pop':'어쿠스틱 팝','alternative rock':'얼터너티브 록','pop punk':'팝 펑크','post rock':'포스트록','math rock':'매스록','hip hop':'힙합','neo soul':'네오 소울','funk disco':'펑크·디스코','synthwave':'신스웨이브','edm':'EDM','melodic techno':'테크노','drum and bass':'드럼앤베이스','jazz':'재즈','bossa nova':'보사노바','classical piano':'클래식 피아노','new age piano':'뉴에이지','film soundtrack':'영화 음악','ccm worship':'CCM','latin pop':'라틴','afrobeats':'아프로비츠'};
+const MOODS={'잔잔한':'calm acoustic','신나는':'upbeat feel good','새벽 감성':'late night chill','몽환적인':'dreamy ethereal','따뜻한':'warm cozy','쓸쓸한':'melancholy indie','집중할 때':'focus instrumental','드라이브':'night drive','아침에 일어날 때':'fresh morning acoustic','출근길':'morning commute energy','퇴근길':'evening commute chill','산책할 때':'walking feel good songs','운동할 때':'workout energy','비 오는 날':'rainy day songs','여행 갈 때':'travel road trip','카페에서':'cafe jazz bossa','책 읽을 때':'reading soft instrumental','잠들기 전':'sleep calm music','요리할 때':'cooking kitchen groove','청소할 때':'cleaning upbeat pop','파티할 때':'party dance hits','게임할 때':'gaming music energetic','설렐 때':'sweet love songs','이별했을 때':'breakup sad songs','위로가 필요할 때':'comforting healing songs','추억에 잠길 때':'nostalgic throwback hits','노래 따라 부를 때':'sing along hits','묵상할 때':'calm worship piano','봄날':'spring acoustic songs','여름밤':'summer night chill','가을':'autumn indie folk','겨울':'winter cozy songs'};
 for(const m in MOODS)LABEL[MOODS[m]]=m;
-const SEEDS=['indie pop','lo-fi','dream pop','city pop','indie folk','ambient','deep house','r&b soul','한국 인디','bedroom pop','shoegaze','jazz hop'];
+const OLDG=['indie pop','lo-fi','dream pop','city pop','indie folk','ambient','deep house','r&b soul','한국 인디','bedroom pop','shoegaze','jazz hop'];
+const SEEDS=[...OLDG,'k-pop','한국 발라드','한국 힙합','korean r&b','트로트','j-pop','anime song','singer-songwriter','acoustic pop','alternative rock','pop punk','post rock','math rock','hip hop','neo soul','funk disco','synthwave','edm','melodic techno','drum and bass','jazz','bossa nova','classical piano','new age piano','film soundtrack','ccm worship','latin pop','afrobeats'];
 /* 취향 고르기: 순간(분위기) → 어울리는 장르 → 아티스트 */
-const SCENE={'새벽 감성':['잠 안 오는 밤','#2b1b5e,#7a3b8f'],'드라이브':['창문 열고 달릴 때','#0f3b5f,#d9613a'],'잔잔한':['조용한 오후, 혼자 있는 시간','#30513f,#9bb27a'],'신나는':['기분을 올리고 싶을 때','#d63a6b,#f3a33b'],'몽환적인':['멍하니 떠다니고 싶을 때','#4a3a9e,#e27ad6'],'따뜻한':['카페, 이불 속','#8a4a24,#e8b36a'],'쓸쓸한':['비 오는 날 창밖 보면서','#243447,#6c7f95'],'집중할 때':['일하거나 공부할 때','#1f4f4a,#3fa38f']};
-const SOUND={'indie pop':['가볍고 반짝이는 기타 팝','#f27b9b,#f7c26b'],'lo-fi':['먼지 낀 비트, 틀어 두기 좋은 소리','#5a6b8c,#a6a0c9'],'dream pop':['리버브 가득한 흐릿한 보컬','#7d6bd6,#e9a3d8'],'city pop':['80년대 밤거리, 반짝이는 신스','#2a5ac9,#f06aa8'],'indie folk':['어쿠스틱 기타와 담백한 목소리','#6e8a4c,#d8c48a'],'ambient':['가사 없이 공간을 채우는 소리','#2f5b73,#8fc4cf'],'deep house':['길게 이어지는 부드러운 댄스 비트','#3a2f8f,#38b6c9'],'r&b soul':['그루브 있는 리듬과 부드러운 보컬','#7a2f4f,#d9775b'],'한국 인디':['밴드와 싱어송라이터의 우리말 노래','#c94b3a,#f0b04a'],'bedroom pop':['방에서 녹음한 듯한 다정한 팝','#e08ab0,#9fd3e0'],'shoegaze':['노이즈 기타가 벽처럼 쌓이는 소리','#3d3d5c,#b06a8f'],'jazz hop':['재즈 샘플 위의 느긋한 힙합 비트','#5c3d2e,#c9965a']};
-const FIT={'잔잔한':['indie folk','ambient','한국 인디','lo-fi'],'신나는':['indie pop','city pop','deep house','bedroom pop'],'새벽 감성':['r&b soul','lo-fi','dream pop','한국 인디'],'몽환적인':['dream pop','shoegaze','ambient','bedroom pop'],'따뜻한':['indie folk','r&b soul','jazz hop','한국 인디'],'쓸쓸한':['indie folk','shoegaze','한국 인디','dream pop'],'집중할 때':['lo-fi','jazz hop','ambient','deep house'],'드라이브':['city pop','deep house','indie pop','r&b soul']};
+const SCENE={'새벽 감성':['잠 안 오는 밤','#2b1b5e,#7a3b8f'],'드라이브':['창문 열고 달릴 때','#0f3b5f,#d9613a'],'잔잔한':['조용한 오후, 혼자 있는 시간','#30513f,#9bb27a'],'신나는':['기분을 올리고 싶을 때','#d63a6b,#f3a33b'],'몽환적인':['멍하니 떠다니고 싶을 때','#4a3a9e,#e27ad6'],'따뜻한':['카페, 이불 속','#8a4a24,#e8b36a'],'쓸쓸한':['비 오는 날 창밖 보면서','#243447,#6c7f95'],'집중할 때':['일하거나 공부할 때','#1f4f4a,#3fa38f'],'아침에 일어날 때':['눈 뜨자마자 가볍게','#f6d365,#fda085'],'출근길':['이어폰 끼고 집을 나설 때','#4facfe,#00c6fb'],'퇴근길':['하루를 내려놓고 돌아갈 때','#30513f,#c9a36a'],'산책할 때':['동네를 천천히 걸을 때','#7bb662,#e8e08a'],'운동할 때':['심박수를 올리고 싶을 때','#e0303a,#ff9a3c'],'비 오는 날':['창밖에 비가 내릴 때','#3a4a5e,#8fa3b8'],'여행 갈 때':['짐 싸서 떠날 때','#0a6c8f,#f2c84b'],'카페에서':['커피 한 잔 앞에 두고','#6f4e37,#e8c39e'],'책 읽을 때':['글자에 집중하고 싶을 때','#5b6b5a,#d8d0b0'],'잠들기 전':['불 끄고 누웠을 때','#1b1b4a,#6a5acd'],'요리할 때':['부엌에서 흥얼거리며','#e76f51,#f4a261'],'청소할 때':['신나게 정리하고 싶을 때','#ff6f91,#ffc75f'],'파티할 때':['친구들이 모였을 때','#8a2be2,#ff3cac'],'게임할 때':['몰입하고 싶을 때','#1a1a40,#00e5ff'],'설렐 때':['누군가가 자꾸 생각날 때','#ff9a9e,#fecfef'],'이별했을 때':['마음이 무너진 날','#2c3e50,#7a6a8a'],'위로가 필요할 때':['괜찮다는 말이 듣고 싶을 때','#9d8189,#f4acb7'],'추억에 잠길 때':['그때 그 노래가 그리울 때','#8e6c88,#f2c57c'],'노래 따라 부를 때':['크게 따라 부르고 싶을 때','#f72585,#4cc9f0'],'묵상할 때':['마음을 조용히 내려놓을 때','#4a5a8a,#e8d0a0'],'봄날':['꽃 피고 바람 따뜻할 때','#f8b5c8,#b8e0a8'],'여름밤':['더운 밤 창문 열어 두고','#0f3460,#e94560'],'가을':['바람이 선선해질 때','#8a4a24,#d9a441'],'겨울':['눈 오고 이불 속일 때','#a8c0d8,#e8eef4']};
+const SOUND={'indie pop':['가볍고 반짝이는 기타 팝','#f27b9b,#f7c26b'],'lo-fi':['먼지 낀 비트, 틀어 두기 좋은 소리','#5a6b8c,#a6a0c9'],'dream pop':['리버브 가득한 흐릿한 보컬','#7d6bd6,#e9a3d8'],'city pop':['80년대 밤거리, 반짝이는 신스','#2a5ac9,#f06aa8'],'indie folk':['어쿠스틱 기타와 담백한 목소리','#6e8a4c,#d8c48a'],'ambient':['가사 없이 공간을 채우는 소리','#2f5b73,#8fc4cf'],'deep house':['길게 이어지는 부드러운 댄스 비트','#3a2f8f,#38b6c9'],'r&b soul':['그루브 있는 리듬과 부드러운 보컬','#7a2f4f,#d9775b'],'한국 인디':['밴드와 싱어송라이터의 우리말 노래','#c94b3a,#f0b04a'],'bedroom pop':['방에서 녹음한 듯한 다정한 팝','#e08ab0,#9fd3e0'],'shoegaze':['노이즈 기타가 벽처럼 쌓이는 소리','#3d3d5c,#b06a8f'],'jazz hop':['재즈 샘플 위의 느긋한 힙합 비트','#5c3d2e,#c9965a'],'k-pop':['무대가 떠오르는 아이돌 팝','#ff4f9a,#7b5cff'],'한국 발라드':['목소리로 끝까지 밀어붙이는 노래','#5b4a7a,#c9a0b8'],'한국 힙합':['우리말 랩과 묵직한 비트','#1f1f2e,#e0503a'],'korean r&b':['부드럽게 끈적이는 우리말 알앤비','#4a2340,#e07a8f'],'트로트':['꺾는 맛이 있는 흥겨운 가요','#c2185b,#ffb300'],'j-pop':['빠르고 화려한 일본 팝','#ff6f91,#ffc75f'],'anime song':['애니메이션 주제가처럼 벅찬 노래','#3a7bd5,#f05aa0'],'singer-songwriter':['직접 쓰고 부르는 담백한 노래','#7a6a4f,#e3cfa0'],'acoustic pop':['기타 한 대로 충분한 팝','#5f8f6a,#f0d78a'],'alternative rock':['기타가 앞에 서는 밴드 사운드','#2e3a4f,#d9543a'],'pop punk':['빠르고 시원하게 달리는 록','#e0303a,#2a2a2a'],'post rock':['가사 없이 천천히 쌓아 올리는 밴드','#1c2a3a,#7fa3c2'],'math rock':['복잡하고 반짝이는 기타 리프','#2f6b6b,#f2b35a'],'hip hop':['붐뱁부터 트랩까지 비트 위의 랩','#2a2a2a,#c9a23a'],'neo soul':['재즈 코드 위의 따뜻한 그루브','#6b3a2a,#e0a06a'],'funk disco':['몸이 먼저 움직이는 베이스 라인','#8a2be2,#ff8c42'],'synthwave':['80년대 신스와 네온 불빛','#2b1055,#ff3cac'],'edm':['크게 터지는 페스티벌 댄스','#00b4d8,#7b2ff7'],'melodic techno':['어둡고 길게 이어지는 전자음','#111827,#4f6bed'],'drum and bass':['빠르게 쪼개지는 드럼과 베이스','#0f4c5c,#e36414'],'jazz':['스윙과 즉흥 연주','#3d2b1f,#c8a165'],'bossa nova':['브라질 기타의 느긋한 리듬','#2e7d6b,#f4c27a'],'classical piano':['쇼팽부터 드뷔시까지','#2c2c3a,#d8d0c0'],'new age piano':['잔잔하게 흐르는 피아노 소품','#4a6a8a,#c0d8e8'],'film soundtrack':['장면이 그려지는 오케스트라','#1a1a2e,#b08d57'],'ccm worship':['찬양과 워십','#4a5a8a,#e8d0a0'],'latin pop':['레게톤과 라틴 리듬','#d62828,#fcbf49'],'afrobeats':['통통 튀는 아프리카 리듬','#2d6a4f,#f4a261']};
+const FIT={'잔잔한':['indie folk','ambient','한국 인디','lo-fi'],'신나는':['indie pop','city pop','deep house','bedroom pop'],'새벽 감성':['r&b soul','lo-fi','dream pop','한국 인디'],'몽환적인':['dream pop','shoegaze','ambient','bedroom pop'],'따뜻한':['indie folk','r&b soul','jazz hop','한국 인디'],'쓸쓸한':['indie folk','shoegaze','한국 인디','dream pop'],'집중할 때':['lo-fi','jazz hop','ambient','deep house'],'드라이브':['city pop','deep house','indie pop','r&b soul'],'아침에 일어날 때':['acoustic pop','indie pop','bossa nova','indie folk'],'출근길':['indie pop','k-pop','alternative rock','city pop'],'퇴근길':['한국 인디','korean r&b','lo-fi','acoustic pop'],'산책할 때':['indie folk','acoustic pop','bossa nova','indie pop'],'운동할 때':['edm','hip hop','k-pop','drum and bass'],'비 오는 날':['한국 발라드','lo-fi','indie folk','jazz'],'여행 갈 때':['indie pop','city pop','latin pop','alternative rock'],'카페에서':['bossa nova','jazz','acoustic pop','neo soul'],'책 읽을 때':['classical piano','new age piano','ambient','jazz'],'잠들기 전':['ambient','new age piano','dream pop','classical piano'],'요리할 때':['funk disco','neo soul','bossa nova','city pop'],'청소할 때':['k-pop','funk disco','pop punk','edm'],'파티할 때':['edm','funk disco','k-pop','latin pop'],'게임할 때':['synthwave','drum and bass','melodic techno','anime song'],'설렐 때':['bedroom pop','korean r&b','acoustic pop','j-pop'],'이별했을 때':['한국 발라드','indie folk','korean r&b','한국 인디'],'위로가 필요할 때':['singer-songwriter','한국 발라드','ccm worship','acoustic pop'],'추억에 잠길 때':['city pop','k-pop','alternative rock','한국 발라드'],'노래 따라 부를 때':['k-pop','한국 발라드','pop punk','j-pop'],'묵상할 때':['ccm worship','new age piano','ambient','classical piano'],'봄날':['acoustic pop','indie pop','bedroom pop','bossa nova'],'여름밤':['city pop','synthwave','latin pop','r&b soul'],'가을':['indie folk','singer-songwriter','jazz','한국 발라드'],'겨울':['jazz','acoustic pop','new age piano','한국 발라드']};
 const GC={p:'indie pop',l:'lo-fi',d:'dream pop',c:'city pop',f:'indie folk',a:'ambient',h:'deep house',r:'r&b soul',k:'한국 인디',b:'bedroom pop',s:'shoegaze',j:'jazz hop'};
 /* 아티스트 사전: 한국어 이름|검색에 쓰는 이름|다른 이름(/로 구분)|어울리는 장르 코드 (K는 케이팝) */
 const ARTISTS=`뉴진스|NewJeans|뉴진|pK;아이브|IVE||K;르세라핌|LE SSERAFIM|르세|K;에스파|aespa||K;아이유|IU||rpK;방탄소년단|BTS|비티에스/방탄|K;블랙핑크|BLACKPINK|블핑|K;세븐틴|SEVENTEEN|세븐|K;트와이스|TWICE||K;레드벨벳|Red Velvet|레벨|K;아이들|i-dle|여자아이들/(여자)아이들/gidle|K;스트레이 키즈|Stray Kids|스키즈|K;투모로우바이투게더|TOMORROW X TOGETHER|투바투/TXT|K;엔하이픈|ENHYPEN||K;라이즈|RIIZE||K;보이넥스트도어|BOYNEXTDOOR|보넥도|K;키스오브라이프|KISS OF LIFE|키오프|K;엔믹스|NMIXX||K;아일릿|ILLIT||K;베이비몬스터|BABYMONSTER|베몬|K;하츠투하츠|Hearts2Hearts|하투하|K;투어스|TWS||K;데이식스|DAY6||pkK;샤이니|SHINee||K;엑소|EXO||K;태연|TAEYEON||rK;백현|BAEKHYUN||rK;지드래곤|G-DRAGON|지디/GD|K;빅뱅|BIGBANG||K;로제|ROSÉ|rose|pK;제니|JENNIE||K;정국|Jung Kook|jungkook|K;크러쉬|Crush||r;딘|DEAN||r;자이언티|Zion.T||r;헤이즈|Heize||r;백예린|Yerin Baek||rbk;볼빨간사춘기|BOL4|볼빨간|pk;악뮤|AKMU|악동뮤지션|pf;십센치|10CM|10cm|fk;잔나비|JANNABI||kc;혁오|HYUKOH||ks;새소년|SE SO NEON||ks;검정치마|The Black Skirts||kd;실리카겔|Silica Gel||ks;너드커넥션|Nerd Connection||k;데이브레이크|DAYBREAK||kp;루시|LUCY||kp;쏜애플|THORNAPPLE||ks;장기하|Kiha Chang|장기하와 얼굴들|k;장범준|Jang Beom June|버스커버스커|fk;폴킴|Paul Kim||fr;멜로망스|MeloMance||rp;이하이|LEE HI||r;선우정아|Sunwoojunga||rj;김사월|Kim Sawol||fk;적재|Jukjae||f;카더가든|Car, the garden||rk;윤하|YOUNHA||p;우효|OOHYO||bd;수민|SUMIN||rh;빈지노|Beenzino||rj;박재범|Jay Park||r;기리보이|Giriboy||r;페퍼톤스|Peppertones||pk;넬|NELL||kd;아도이|ADOY||kdc;이날치|LEENALCHI||k;웨이브 투 어스|wave to earth|웨이브투어스|kdb;한로로|HANRORO||kp;최유리|Choi Yu Ree||f;터치드|TOUCHED||k;이무진|Lee Mujin||f;비비|BIBI||r;다비치|DAVICHI||K;요네즈 켄시|Kenshi Yonezu|요네즈|p;요아소비|YOASOBI||p;후지이 카제|Fujii Kaze|후지카제|rp;아이묭|Aimyon||f;킹누|King Gnu||p;오피셜히게단디즘|Official HIGE DANdism|히게단|p;바운디|Vaundy||p;요루시카|Yorushika||p;이마세|imase||c;타케우치 마리야|Mariya Takeuchi|마리야 타케우치|c;야마시타 타츠로|Tatsuro Yamashita|타츠로|c;안리|Anri||c;누자베스|Nujabes||jl;테일러 스위프트|Taylor Swift|테일러|p;빌리 아일리시|Billie Eilish|빌리|bd;위켄드|The Weeknd|더위켄드|r;아리아나 그란데|Ariana Grande|아리아나|r;사브리나 카펜터|Sabrina Carpenter||p;올리비아 로드리고|Olivia Rodrigo||p;콜드플레이|Coldplay||p;에드 시런|Ed Sheeran||f;브루노 마스|Bruno Mars||r;두아 리파|Dua Lipa||h;찰리 XCX|Charli xcx|찰리|h;레이베이|Laufey||j;클레어오|Clairo||b;비바두비|beabadoobee||b;맥 드마르코|Mac DeMarco|맥 디마르코|b;테임 임팔라|Tame Impala||d;비치 하우스|Beach House||d;시가렛 애프터 섹스|Cigarettes After Sex|시애섹|d;더 1975|The 1975|1975|p;라디오헤드|Radiohead||s;프랭크 오션|Frank Ocean||r;시저|SZA|시자|r;다니엘 시저|Daniel Caesar||r;해리 스타일스|Harry Styles||p;피비 브리저스|Phoebe Bridgers||f;미츠키|Mitski||b;본 이베어|Bon Iver||f;아크틱 몽키즈|Arctic Monkeys|악몽|p;스티브 레이시|Steve Lacy||rb;혼네|HONNE||r;조지|Joji||br;라나 델 레이|Lana Del Rey|라나|d;슬로우다이브|Slowdive||s;마이 블러디 발렌타인|My Bloody Valentine|마블발/mbv|s;브라이언 이노|Brian Eno||a;프레드 어게인|Fred again..|프레드어게인|h;디스클로저|Disclosure||h;케이트라나다|KAYTRANADA||h;노아 칸|Noah Kahan||f;존 메이어|John Mayer||f;라우브|Lauv||p;제레미 주커|Jeremy Zucker||b;제임스 블레이크|James Blake||a;켄드릭 라마|Kendrick Lamar|켄드릭|;포스트 말론|Post Malone|포말|;저스틴 비버|Justin Bieber|비버|;찰리 푸스|Charlie Puth||p;마룬 5|Maroon 5|마룬파이브|p;이매진 드래곤스|Imagine Dragons||;원리퍼블릭|OneRepublic||p;비틀즈|The Beatles|비틀스|;퀸|Queen||;오아시스|Oasis||;자우림|Jaurim||k;국카스텐|Guckkasten||ks;이승윤|Lee Seung Yoon||k;데이먼스 이어|Damons year|데이먼스이어|rk;유라|youra||rd;정승환|Jung Seung Hwan||f;성시경|Sung Si Kyung||f;박효신|Park Hyo Shin||r;이소라|Lee Sora||fj;김광석|Kim Kwang Seok||f;산울림|Sanullim||k;하현상|Ha Hyun Sang||fk`.split(';').map(l=>{const[ko,en,al,g]=l.split('|');return{ko,en,names:[ko,en,...(al?al.split('/'):[])],g:[...(g||'')]}});
@@ -453,7 +458,7 @@ async function getArtists(){
  try{const r=await fetch(API+'/artists');if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;
   const known=new Set(ARTISTS.flatMap(a=>a.names.map(norm)));
   EXTRA=j.filter(n=>typeof n==='string'&&n.length<=40&&!known.has(norm(n))).map(n=>({ko:n,en:n,names:[n],g:[]}));
-  if(location.hash==='#prefs'&&PS===2)suggest()}catch(e){}
+  if(location.hash==='#prefs'&&st()===2)suggest()}catch(e){}
 }
 let sent=null;
 function report(name,from){
@@ -471,6 +476,7 @@ const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let KEY=get('yt-key',''),GKEY=get('gm-key','');
 const A=get('yt-tags-v1',{}),pending=new Set();   /* 곡별 AI 분석 결과. 한 번 분석하면 다시 하지 않음 */
 const S=Object.assign({w:{},saved:[],seen:[],artists:[],fav:[],off:[],moods:[],used:false,setup:false,cols:[],colOn:''},get('yt-taste-v1',{}));
+{const k=S.gk||OLDG,nw=SEEDS.filter(q=>!k.includes(q));if(nw.length&&(S.setup||S.off.length))S.off=[...new Set([...S.off,...nw])];if(String(S.gk)!==String(SEEDS)){S.gk=[...SEEDS];set('yt-taste-v1',S)}}  /* 새로 늘어난 장르는 이미 고른 사람에겐 꺼진 채로 */
 const cache=get('yt-cache-v1',{});
 const store=()=>set('yt-taste-v1',S);
 let cur=null,player=null,ready=false,fails=0,busy=false,state=-1;
@@ -1001,17 +1007,39 @@ const THEMES={
  '집중 모드':['일하거나 공부할 때',['lofi hip hop study','instrumental focus piano'],'#1f4f4a,#3fa38f'],
  '퇴근길 지하철':['하루를 내려놓는',['korean indie chill','chill r&b evening'],'#30513f,#9bb27a'],
  '여름 바다':['창문 열고 바닷가로',['summer beach pop','tropical house summer'],'#0a6c8f,#f2c84b'],
- '잠들기 전':['불 끄고 누워서',['sleepy ambient piano','dream pop soft'],'#2b1b5e,#7a3b8f']
+ '잠들기 전':['불 끄고 누워서',['sleepy ambient piano','dream pop soft'],'#2b1b5e,#7a3b8f'],
+ '봄 산책':['꽃 피는 길을 걸으며',['spring walk acoustic pop','봄 노래 인디'],'#f8b5c8,#b8e0a8'],
+ '가을밤 혼자':['선선한 바람 부는 밤',['autumn night indie folk','가을 감성 발라드'],'#5a3a22,#d9a441'],
+ '크리스마스':['트리 불 켜 두고',['christmas jazz cozy','winter christmas pop'],'#1f4d3a,#d64545'],
+ '여행 가는 비행기':['창가 자리에서',['travel chill indie','road trip indie pop'],'#4facfe,#f2c84b'],
+ '카페 재즈':['라떼 한 잔과 함께',['cafe jazz piano','bossa nova jazz cafe'],'#6f4e37,#e8c39e'],
+ '도쿄 밤거리':['네온사인 아래에서',['japanese city pop 80s','tokyo night lofi'],'#2a1a5e,#ff3cac'],
+ '90년대 감성':['그때 그 노래',['90s k-pop classic','90s r&b throwback'],'#8e6c88,#f2c57c'],
+ '홈 파티':['친구들과 떠들썩하게',['house party dance pop','disco funk party'],'#8a2be2,#ff8c42'],
+ '설레는 마음':['누군가 자꾸 생각날 때',['sweet love songs indie','설레는 노래'],'#ff9a9e,#fecfef'],
+ '이별한 날':['울고 싶은 밤',['breakup ballad','sad indie songs'],'#2c3e50,#7a6a8a'],
+ '위로가 필요한 밤':['괜찮다고 말해 주는',['healing comforting songs','위로 노래'],'#9d8189,#f4acb7'],
+ '아침 요가':['몸을 천천히 깨우며',['morning yoga ambient','calm meditation music'],'#7bb662,#e8e08a'],
+ '게임 몰입':['보스전 앞에서',['epic gaming music','synthwave gaming'],'#1a1a40,#00e5ff'],
+ '영화 엔딩 크레딧':['장면이 끝나고 불이 켜질 때',['cinematic film score','movie soundtrack piano'],'#1a1a2e,#b08d57'],
+ '피아노 한 대':['건반 소리만 남은',['solo piano instrumental','감성 피아노 연주'],'#2c2c3a,#d8d0c0'],
+ '조용한 찬양':['마음을 내려놓는 시간',['ccm worship calm','piano worship instrumental'],'#4a5a8a,#e8d0a0'],
+ '록 페스티벌':['떼창하고 싶은',['korean rock band festival','alternative rock anthems'],'#2e3a4f,#e0503a'],
+ '신나게 청소':['음악 크게 틀고 정리할 때',['upbeat cleaning songs','feel good pop hits'],'#ff6f91,#ffc75f']
 };
 const colNow=()=>S.cols.find(c=>c.id===S.colOn&&!c.done)||null;
 function colBar(){
  const c=colNow();$('#colbar').hidden=!c;if(!c)return;
  $('#coln').textContent=c.name;$('#colc').textContent=c.songs.length+'곡';
 }
+/* 새 모음집을 노래 위주 / 연주곡 위주 / 상관없이 모을지. 이미 모으던 모음집은 만들 때 고른 대로 */
+let VO='';
+const INST=/instrumental|\binst\b|\(inst|연주|반주|\bmr\b|karaoke|노래방|bgm/i;
+function voSet(v){VO=v;[...$('#vo').children].forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})}
 async function colStart(name,q){
  name=String(name).trim().slice(0,40);if(!name)return;
  let c=S.cols.find(x=>!x.done&&x.name===name);
- if(!c){c={id:Date.now().toString(36),name,q:(q||[name]).slice(0,4),songs:[],done:false,t:Date.now(),own:!THEMES[name]};S.cols=[c,...S.cols].slice(0,30)}
+ if(!c){c={id:Date.now().toString(36),name,q:(q||[name]).slice(0,4),songs:[],done:false,t:Date.now(),own:!THEMES[name],vo:VO};S.cols=[c,...S.cols].slice(0,30)}
  S.colOn=c.id;Q=[];QN='';store();colBar();mark();
  location.hash='';
  if(!canSearch()||!S.setup)return;
@@ -1045,7 +1073,8 @@ async function colPick(c){
  while(pool.length&&order.length<4){let r=Math.random()*pool.reduce((a,x)=>a+x[1],0),k=pool.findIndex(x=>(r-=x[1])<0);if(k<0)k=0;order.push(pool.splice(k,1)[0][0])}
  const cnt={};c.songs.forEach(t=>{const a=(t.artist||'').toLowerCase();if(a)cnt[a]=(cnt[a]||0)+1});
  for(const q of order){
-  const items=(await search(q)).filter(i=>!LONG.test(i.title)&&!S.seen.includes(i.id)&&!(c.seen||[]).includes(i.id)&&!c.songs.some(x=>same(x,i)));
+  const sq=c.vo==='i'&&!INST.test(q)?q+' instrumental':q;
+  const items=(await search(sq)).filter(i=>!(c.vo==='v'&&(A[i.id]?.v==='instrumental'||INST.test(i.title)))&&!(c.vo==='i'&&A[i.id]?.v==='vocal')&&!LONG.test(i.title)&&!S.seen.includes(i.id)&&!(c.seen||[]).includes(i.id)&&!c.songs.some(x=>same(x,i)));
   const fresh=items.filter(i=>(cnt[(i.artist||'').toLowerCase()]||0)<2),use=fresh.length?fresh:items;
   if(use.length){const top=use.slice(0,10);return{...top[Math.random()*top.length|0],seed:'',col:c.id}}
  }
@@ -1062,29 +1091,33 @@ function colAdd(t){
 }
 function themes(){
  const p=$('#tps');p.textContent='';
- p.append(...Object.keys(THEMES).map(k=>{const b=el('button',{onclick:()=>colStart(k,THEMES[k][1])},el('b',{textContent:k}),el('small',{textContent:THEMES[k][0]}));b.style.setProperty('--g',grad(THEMES[k][2]));return b}));
+ const tk=Object.keys(THEMES);$('#tmore').hidden=TX;
+ p.append(...(TX?tk:tk.slice(0,8)).map(k=>{const b=el('button',{onclick:()=>colStart(k,THEMES[k][1])},el('b',{textContent:k}),el('small',{textContent:THEMES[k][0]}));b.style.setProperty('--g',grad(THEMES[k][2]));return b}));
  const open=S.cols.filter(c=>!c.done),m=$('#tmine');m.textContent='';$('#tmh').hidden=!open.length;
  m.append(...open.map(c=>el('button',{textContent:c.name+'  '+c.songs.length+'곡',onclick:()=>colStart(c.name,c.q)})));
 }
 $('#tf').onsubmit=e=>{e.preventDefault();const v=$('#tin').value.trim().slice(0,40);if(!v)return;$('#tin').value='';colStart(v,[v,v+' 노래'])};   /* 서버 변환이 안 될 때만 쓰는 예비 검색어 */
 $('#colx').onclick=()=>{S.colOn='';store();colBar();mark();toast('모으던 모음집은 보관함에 남겨 둘게요')};
 
-/* 취향 고르기: 1 순간 → 2 소리 → 3 아티스트 */
-let PS=0,GX=false;
+/* 취향 고르기: 1 아티스트 → 2 순간 → 3 소리 */
+let PS=0,GX=false,MX=false,TX=false;
+const ORD=[2,0,1],st=()=>ORD[PS];
 const grad=c=>`linear-gradient(135deg,${c})`;
 function pick(arr,v){return arr.includes(v)?arr.filter(x=>x!==v):[...arr,v]}
 function prefs(){
  const first=!S.setup;
- [0,1,2].forEach(i=>$('#ps'+i).hidden=i!==PS);
+ [0,1,2].forEach(i=>$('#ps'+i).hidden=i!==st());
  [...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i<=PS));
  $('#pback').style.visibility=first&&PS===0?'hidden':'';
- const any=PS===0?S.moods.length:PS===1?SEEDS.some(q=>!S.off.includes(q)):S.fav.length;
+ const any=st()===0?S.moods.length:st()===1?SEEDS.some(q=>!S.off.includes(q)):S.fav.length;
  $('#pgo').textContent=PS<2?(any?'다음':'건너뛰기'):first?'이걸로 시작':'저장';
- if(PS===0){
+ if(st()===0){
   const m=$('#moods');m.textContent='';m.classList.toggle('some',S.moods.length>0);
-  m.append(...Object.keys(SCENE).map(k=>{const on=S.moods.includes(k),b=el('button',{className:on?'on':''},el('b',{textContent:k}),el('small',{textContent:SCENE[k][0]}));b.style.setProperty('--g',grad(SCENE[k][1]));b.setAttribute('aria-pressed',on);b.onclick=()=>{S.moods=pick(S.moods,k);store();prefs()};return b}));
+  const ks=Object.keys(SCENE),show=MX?ks:[...ks.slice(0,8),...ks.slice(8).filter(k=>S.moods.includes(k))];
+  $('#mmore').hidden=MX;
+  m.append(...show.map(k=>{const on=S.moods.includes(k),b=el('button',{className:on?'on':''},el('b',{textContent:k}),el('small',{textContent:SCENE[k][0]}));b.style.setProperty('--g',grad(SCENE[k][1]));b.setAttribute('aria-pressed',on);b.onclick=()=>{S.moods=pick(S.moods,k);store();prefs()};return b}));
  }
- if(PS===1){
+ if(st()===1){
   const n={};S.moods.forEach(m=>(FIT[m]||[]).forEach((q,i)=>n[q]=(n[q]||0)+4-i));
   let top=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,4);if(!top.length)top=['indie pop','r&b soul','lo-fi','한국 인디'];
   SEEDS.forEach(q=>{if(!S.off.includes(q)&&!top.includes(q))top.push(q)});
@@ -1094,11 +1127,11 @@ function prefs(){
   g.append(...show.map(q=>{const on=!S.off.includes(q),b=el('button',{className:on?'on':''},el('i'),el('span',{},el('b',{textContent:LABEL[q]}),el('small',{textContent:SOUND[q][0]})));b.querySelector('i').style.setProperty('--g',grad(SOUND[q][1]));b.setAttribute('aria-pressed',on);b.onclick=()=>{S.off=on?[...S.off,q]:S.off.filter(x=>x!==q);store();prefs()};return b}));
   $('#gmore').hidden=GX;
  }
- if(PS===2){
+ if(st()===2){
   const f=$('#favs');f.textContent='';
   f.append(...S.fav.map(a=>{const b=el('button',{className:'on',textContent:disp(a)+'  ×'});b.setAttribute('aria-label',disp(a)+' 빼기');b.onclick=()=>{S.fav=S.fav.filter(x=>x!==a);store();prefs()};return b}));
   const on=SEEDS.filter(q=>!S.off.includes(q)),have=a=>S.fav.some(x=>x.toLowerCase()===a.en.toLowerCase());
-  let rec=ARTISTS.filter(a=>!have(a)&&a.g.some(c=>on.includes(GC[c])));
+  let rec=on.length?ARTISTS.filter(a=>!have(a)&&a.g.some(c=>on.includes(GC[c]))):ARTISTS.filter((a,i)=>!have(a)&&i%7===0);
   if(rec.length<6)rec=[...rec,...ARTISTS.filter(a=>!have(a)&&a.g.includes('K')&&!rec.includes(a))];
   const r=$('#rec');r.textContent='';
   r.append(...rec.slice(0,10).map(a=>el('button',{textContent:a.ko,onclick:()=>addFav(a.en)})));
@@ -1121,6 +1154,9 @@ function suggest(){
 $('#ain').addEventListener('input',suggest);
 $('#af').onsubmit=e=>{e.preventDefault();const v=$('#ain').value;if(!v.trim())return;const h=lookup(v)[0];addFav(h?h.en:v)};
 $('#gmore').onclick=()=>{GX=true;prefs()};
+$('#mmore').onclick=()=>{MX=true;prefs()};
+$('#tmore').onclick=()=>{TX=true;themes()};
+[...$('#vo').children].forEach(b=>{b.setAttribute('role','radio');b.onclick=()=>voSet(b.dataset.v)});voSet('');
 $('#pback').onclick=()=>{if(PS>0){PS--;prefs();$('#prefs').scrollTop=0}else location.hash=''};
 $('#pgo').onclick=()=>{
  if(PS<2){PS++;prefs();$('#prefs').scrollTop=0;return}
