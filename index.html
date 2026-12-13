@@ -202,7 +202,9 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 #halo i.full{opacity:1}
 #halo i.hit{animation:halo .6s ease-out}
 @keyframes halo{0%{opacity:1;filter:brightness(1.35)}100%{opacity:0}}
-.gauge{--p:0;--c:255,255,255;position:absolute;top:0;bottom:0;width:120px;display:grid;place-items:center;pointer-events:none;z-index:0}
+.gauge{--p:0;--c:255,255,255;position:absolute;top:0;bottom:0;width:120px;display:grid;place-items:center;pointer-events:none;z-index:5}
+/* 끄는 동안 카드가 아이콘 쪽으로 와도 ✕·하트가 영상 위에 보이게 (끄는 동안에만, 놓으면 사라짐) */
+.gauge .ico{filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
 #gl{left:-40px;--c:220,228,245}#gr{right:-40px;--c:255,92,118}
 .gauge .ico{display:none;position:relative;width:46px;height:46px;stroke:rgb(var(--c));stroke-width:1.3;opacity:clamp(0,calc((var(--p) - .2)*1.5),1);transform:scale(calc(.8 + var(--p)*.2));transition:opacity .12s,transform .2s cubic-bezier(.3,1.6,.5,1),fill .2s,stroke-width .2s}
 .gauge.full .ico{transform:scale(1.1)}
@@ -570,7 +572,7 @@ async function next(kind){
  busy=false;
 }
 function load(t){
- cur=t;S.seen.push(t.id);S.seen=S.seen.slice(-600);store();
+ cur=t;{const cc=t.col&&S.cols.find(x=>x.id===t.col);if(cc)cc.seen=[...(cc.seen||[]),t.id].slice(-300);else{S.seen.push(t.id);S.seen=S.seen.slice(-600)}}store();   /* 모음집 모으는 중에 본 곡은 그 모음집에만 기록 (발견 추천엔 영향 없음) */
  let h=0;for(const ch of t.id)h=(h*31+ch.charCodeAt(0))%360;
  document.documentElement.style.setProperty('--bg',`hsl(${h} 30% 12%)`);
  $('#bg').style.backgroundImage=$('#art').style.backgroundImage=`url(https://i.ytimg.com/vi/${encodeURIComponent(t.id)}/mqdefault.jpg)`;
@@ -623,7 +625,9 @@ function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clea
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function keep(){
  if(!cur)return;
- const cm=colAdd(cur);
+ /* 모음집을 모으는 중이면 그 모음집에만 담음. 보관함, 취향 가중치, 아티스트 목록은 건드리지 않음 (분석은 모음집 다음 곡 찾기에 씀) */
+ if(colNow()){const cm=colAdd(cur);mark();buzz([40,40,90]);toast(cm);analyze(cur);return}
+ const cm='';
  const old=savedOf(cur);
  if(old){old.n=(old.n||1)+1;S.saved=[old,...S.saved.filter(x=>x!==old)];store();mark();buzz(30);toast(cm||'이미 담은 곡이라 보관함 맨 위로 올렸어요');analyze(old);return}
  S.saved.unshift({id:cur.id,title:cur.title,artist:cur.artist,seed:cur.seed});
@@ -755,8 +759,10 @@ $('#pp').onclick=()=>{if(!ready)return;if(state===1||state===3)player.pauseVideo
 $('#skip').onclick=()=>fly(-120,0,'skip');
 $('#keep').onclick=()=>{
  if(!cur)return;
- const old=savedOf(cur),c=colNow();
- if(old&&(!c||c.songs.some(x=>same(x,cur)))){unkeep(old.id);if(c){c.songs=c.songs.filter(x=>!same(x,old));store();colBar();mark()}toast(c?'모음집과 보관함에서 뺐어요':'보관함에서 뺐어요');return}
+ const c=colNow();
+ if(c){if(c.songs.some(x=>same(x,cur))){c.songs=c.songs.filter(x=>!same(x,cur));store();colBar();mark();toast('모음집에서 뺐어요');return}keep();fill(1);done();return}   /* 모음집 모드에선 그 모음집에서만 넣고 뺌 */
+ const old=savedOf(cur);
+ if(old){unkeep(old.id);toast('보관함에서 뺐어요');return}
  keep();fill(1);done();
 };
 setInterval(()=>{
@@ -929,7 +935,7 @@ function colSync(c){   /* 지금 이 모음집을 듣고 있으면 바뀐 순서
 function colRemove(c,x){
  c.songs=c.songs.filter(y=>y.id!==x.id);if(PL&&PL.col===c.id)PL.songs=c.songs;
  if(c.done&&c.songs.length<COLN)c.done=false;
- store();colSync(c);colBar();plView();toast('모음집에서 뺐어요 · 보관함에는 남아 있어요');
+ store();colSync(c);colBar();plView();toast(isSaved(x)?'모음집에서 뺐어요 · 보관함에는 남아 있어요':'모음집에서 뺐어요');
 }
 function colOrder(c,ids){
  const m=new Map(c.songs.map(x=>[x.id,x]));c.songs=ids.map(i=>m.get(i)).filter(Boolean);
@@ -1019,9 +1025,9 @@ async function colPick(c){
  while(pool.length&&order.length<4){let r=Math.random()*pool.reduce((a,x)=>a+x[1],0),k=pool.findIndex(x=>(r-=x[1])<0);if(k<0)k=0;order.push(pool.splice(k,1)[0][0])}
  const cnt={};c.songs.forEach(t=>{const a=(t.artist||'').toLowerCase();if(a)cnt[a]=(cnt[a]||0)+1});
  for(const q of order){
-  const items=(await search(q)).filter(i=>!LONG.test(i.title)&&!S.seen.includes(i.id)&&!c.songs.some(x=>same(x,i)));
+  const items=(await search(q)).filter(i=>!LONG.test(i.title)&&!S.seen.includes(i.id)&&!(c.seen||[]).includes(i.id)&&!c.songs.some(x=>same(x,i)));
   const fresh=items.filter(i=>(cnt[(i.artist||'').toLowerCase()]||0)<2),use=fresh.length?fresh:items;
-  if(use.length){const top=use.slice(0,10);return{...top[Math.random()*top.length|0],seed:''}}
+  if(use.length){const top=use.slice(0,10);return{...top[Math.random()*top.length|0],seed:'',col:c.id}}
  }
  return null;
 }
