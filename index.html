@@ -175,6 +175,8 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 {
 const $=s=>document.querySelector(s);
 const HOLD=800, WAIT=180, WEEK=6048e5;
+/* 곡 분석 서버 (Cloudflare Worker + D1). 배포한 주소를 넣으면 모든 사용자가 분석을 함께 쓰고, 제미나이 키가 없어도 돼요 */
+const API='';
 const LABEL={'indie pop':'인디 팝','lo-fi':'로파이','dream pop':'드림팝','city pop':'시티팝','indie folk':'인디 포크','ambient':'앰비언트','deep house':'하우스','r&b soul':'알앤비·소울','한국 인디':'한국 인디','bedroom pop':'베드룸 팝','shoegaze':'슈게이즈','jazz hop':'재즈 힙합'};
 const MOODS={'잔잔한':'calm acoustic','신나는':'upbeat feel good','새벽 감성':'late night chill','몽환적인':'dreamy ethereal','따뜻한':'warm cozy','쓸쓸한':'melancholy indie','집중할 때':'focus instrumental','드라이브':'night drive'};
 for(const m in MOODS)LABEL[MOODS[m]]=m;
@@ -218,11 +220,30 @@ async function gemini(t,clip){
  const clean=(a,n)=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,60)).slice(0,n);
  return{tags:clean(o.tags,6),q:clean(o.queries,2)};
 }
+const canAI=()=>!!(API||GKEY);
+async function server(t){
+ const r=await fetch(API+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:t.id})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'분석 서버에 연결하지 못했어요');
+ return{tags:j.tags||[],q:j.q||[]};
+}
+/* 다른 사람이 이미 분석한 곡은 서버에서 받아 옴 */
+const asked=new Set();
+async function pull(){
+ if(!API)return;
+ const ids=S.saved.map(t=>t.id).filter(id=>!A[id]&&!asked.has(id)).slice(0,50);if(!ids.length)return;
+ ids.forEach(id=>asked.add(id));
+ try{
+  const r=await fetch(API+'/analysis?ids='+ids.join(','));if(!r.ok)return;
+  const j=await r.json();let n=0;
+  for(const id of ids)if(Array.isArray(j[id]?.tags)&&j[id].tags.length){A[id]={tags:j[id].tags,q:j[id].q||[]};n++}
+  if(n){set('yt-tags-v1',A);if(location.hash==='#library')lib()}
+ }catch(e){}
+}
 async function analyze(t){
- if(!GKEY||A[t.id]||pending.has(t.id))return;
+ if(!canAI()||A[t.id]||pending.has(t.id))return;
  pending.add(t.id);if(location.hash==='#library')lib();
  try{
-  let res;try{res=await gemini(t,true)}catch(e){res=await gemini(t,false)}
+  let res;if(API)res=await server(t);else try{res=await gemini(t,true)}catch(e){res=await gemini(t,false)}
   if(!res.tags.length)throw new Error('분석 결과가 비었어요');
   A[t.id]=res;set('yt-tags-v1',A);
  }catch(e){toast('AI 분석 실패: '+String(e.message).slice(0,80))}
@@ -280,6 +301,7 @@ function boot(){
  if(!S.setup){if(!S.off.length&&!S.fav.length&&!S.moods.length){S.off=[...SEEDS];store()}location.hash='prefs';return}
  if(!window.YT&&!$('#api')){const s=document.createElement('script');s.id='api';s.src='https://www.youtube.com/iframe_api';document.head.append(s)}
  if(!cur)next();
+ pull();
 }
 
 /* 보관 */
@@ -298,7 +320,7 @@ function keep(){
  S.saved.unshift({id:cur.id,title:cur.title,artist:cur.artist,seed:cur.seed});
  S.w[cur.seed]=(S.w[cur.seed]||0)+2;
  if(cur.topic&&!S.artists.includes(cur.artist)&&!SEEDS.includes(cur.artist))S.artists=[cur.artist,...S.artists].slice(0,8);
- store();mark();buzz([40,40,90]);toast(GKEY&&!A[cur.id]?'보관함에 담았어요 · AI가 곡을 분석해요':'보관함에 담았어요');analyze(cur);
+ store();mark();buzz([40,40,90]);toast(canAI()&&!A[cur.id]?'보관함에 담았어요 · AI가 곡을 분석해요':'보관함에 담았어요');analyze(cur);
 }
 function unkeep(id){
  const t=S.saved.find(x=>x.id===id);if(!t)return;
@@ -388,7 +410,7 @@ function lib(){
   go.onclick=()=>{load({...t});location.hash=''};
   const del=el('button',{className:'del',textContent:'×'});del.setAttribute('aria-label',t.title+' 빼기');
   del.onclick=()=>{unkeep(t.id);lib()};
-  const ask=GKEY&&!A[t.id]&&!pending.has(t.id)?el('button',{className:'sm',textContent:'AI 분석',onclick:()=>analyze(t)}):'';
+  const ask=canAI()&&!A[t.id]&&!pending.has(t.id)?el('button',{className:'sm',textContent:'AI 분석',onclick:()=>analyze(t)}):'';
   return el('li',{},go,ask,del);
  })));
 }
@@ -426,7 +448,7 @@ function route(){
  const h=location.hash.slice(1),v=['library','key','prefs'].includes(h)?h:'discover';
  for(const m of ['discover','library','key','prefs'])$('#'+m).hidden=m!==v;
  $('#bar').hidden=v!=='discover';
- if(v==='library')lib();
+ if(v==='library'){lib();pull()}
  if(v==='prefs')prefs();
  if(v==='discover'&&KEY&&S.setup&&!cur&&!busy)boot();
  if(v==='key'){$('#kin').placeholder=KEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'AIza…로 시작하는 키';$('#gin').placeholder=GKEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'넣으면 보관한 곡을 AI가 분석해요'}

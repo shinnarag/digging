@@ -1,0 +1,28 @@
+# digging 곡 분석 서버
+
+Cloudflare Worker + D1. 곡 분석을 한곳에 저장해서 모든 사용자가 함께 씁니다.
+제미나이 키는 Worker 비밀값으로만 두고, 저장소에는 넣지 않습니다.
+
+## 배포 (처음 한 번)
+
+```sh
+cd worker
+npx wrangler login
+npx wrangler d1 create digging          # 나온 database_id를 wrangler.toml에 붙여 넣기
+npx wrangler d1 execute digging --remote --file schema.sql
+npx wrangler secret put GEMINI_KEY      # Google AI Studio 키 입력
+npx wrangler deploy                     # https://digging-api.<계정>.workers.dev 주소가 나옴
+```
+
+마지막에 나온 주소를 `index.html`의 `const API=''` 안에 넣으면 앱이 서버를 씁니다.
+
+## 동작
+
+- `GET /analysis?ids=a,b,c` 저장된 분석을 돌려줌 (한 번에 50곡까지)
+- `POST /analyze {"id":"유튜브 영상 id"}` 저장된 게 없으면 제미나이로 분석해 저장
+- 분석 요청은 `ALLOWED_ORIGINS`에 적은 사이트에서만 받고, 하루 새 분석은 `DAILY_LIMIT`곡까지
+- 곡 제목과 채널은 브라우저가 보낸 값이 아니라 유튜브에서 직접 받아 씀
+
+## 무료 범위 (Workers Free, 2026년 12월 기준)
+
+Worker 요청 하루 10만 번, D1 읽기 하루 500만 행, 쓰기 하루 10만 행, 저장 5GB.
