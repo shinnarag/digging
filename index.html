@@ -162,11 +162,91 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 #tf input{flex:1;min-width:0}
 #tf .btn{flex:none;padding:0 20px;min-height:52px}
 .plist i.nw{color:var(--dim);font-size:12px}
+
+/* 드래그 게이지: 왼쪽 = 제외, 오른쪽 = 보관. 끌수록 차오르고, 다 차면 빛나며 놓으면 확정.
+   유튜브 정책상 플레이어 앞에는 아무것도 겹치지 않음: 게이지는 카드 밖, 불꽃 효과는 카드 뒤 캔버스에만 그림 */
+.stage{flex:1;min-height:0;display:flex;position:relative;z-index:1}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#flash{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .6s ease-out}
+#flash.k{background:radial-gradient(circle at 70% 50%,rgba(255,77,103,.5),transparent 60%)}
+#flash.s{background:radial-gradient(circle at 30% 50%,rgba(130,160,210,.42),transparent 60%)}
+#flash.on{opacity:1;transition:none}
+.gauge{--p:0;position:absolute;top:16%;bottom:16%;width:5px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:opacity .2s}
+#gl{left:-10px}#gr{right:-10px}
+.gauge .gi,.gauge b{display:none}
+.gt{position:relative;flex:1;width:100%;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+.gf{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p)*100%);border-radius:inherit;transition:height .06s linear}
+#gl .gf{background:linear-gradient(0deg,#5b6b8a,#a9bde0,#fff)}
+#gr .gf{background:linear-gradient(0deg,#c2185b,#ff4d67,#ffd166)}
+.gauge.full .gt{animation:gpulse .6s ease-in-out infinite}
+#gl.full .gt{box-shadow:0 0 18px 4px rgba(169,189,224,.75)}
+#gr.full .gt{box-shadow:0 0 18px 4px rgba(255,77,103,.8)}
+@keyframes gpulse{50%{filter:brightness(1.5)}}
+.gauge.hit .gt{animation:ghit .5s ease-out}
+@keyframes ghit{0%{filter:brightness(3);transform:scaleX(2.2)}}
+#card{cursor:grab}#card.drag{cursor:grabbing}
+#card.gk,#card.gk:hover{box-shadow:0 0 0 2px rgba(255,77,103,.9),0 0 60px 6px rgba(255,77,103,.55),0 28px 56px -16px rgba(0,0,0,.7)}
+#card.gs,#card.gs:hover{box-shadow:0 0 0 2px rgba(169,189,224,.9),0 0 60px 6px rgba(169,189,224,.45),0 28px 56px -16px rgba(0,0,0,.7)}
+.keys{display:none;margin:12px 0 0;text-align:center;font-size:12px;font-weight:600;color:rgba(255,255,255,.45)}
+.keys kbd{font:inherit;padding:1px 7px;margin:0 2px;border-radius:6px;background:var(--faint);color:rgba(255,255,255,.75)}
+body{min-width:240px}
+/* 작은 창: 플레이어 모양은 그대로 두고 글자와 여백만 줄임 (영상은 늘 200×200 이상) */
+@media (max-height:640px){
+ #bar{padding:2px 8px 2px 18px}#bar a{height:38px}
+ #discover{padding:2px 12px 10px}
+ #card{flex:none;min-height:0;margin:auto 0}
+ .stage{align-items:center}
+ .cap{flex:none;min-height:0;height:38px}
+ .stamp{top:6px;font-size:15px;padding:2px 10px;border-width:2px}
+ .info{flex:none;min-height:0;padding:8px 16px 12px}
+ h2{font-size:19px;-webkit-line-clamp:1;margin-bottom:2px}
+ #artist{font-size:13px}#hint{display:none}.tm{margin-top:8px}
+ .ctl{padding:8px 16px 0}.ctl button{width:44px;height:44px}#pp{width:56px;height:56px}
+ #colbar{margin-bottom:6px;padding:2px 4px 2px 14px}
+}
+@media (max-height:470px){.cap,.tm{display:none}.info{padding-top:10px}}
+/* 데스크탑: 가운데 큰 플레이어, 양옆에 게이지 */
+@media (min-width:900px) and (min-height:641px){
+ #app{max-width:1240px}
+ #bar{padding:10px 24px 6px 32px}.logo{font-size:22px}
+ #discover{padding:6px 32px 18px;align-items:center}
+ #colbar{width:min(880px,100%)}
+ .stage{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:36px}
+ #card{flex:none;width:min(880px,calc((100vh - 330px)*16/9));min-width:520px;min-height:0}
+ #card:hover{box-shadow:0 0 0 1px rgba(255,255,255,.18),0 28px 56px -16px rgba(0,0,0,.7)}
+ .cap{flex:none;height:54px;min-height:0}
+ .info{flex:none;min-height:0;padding:14px 28px 22px}
+ h2{font-size:30px;-webkit-line-clamp:1}
+ #hint{display:none}.keys{display:block}
+ .gauge{position:relative;width:64px;height:min(78%,440px);top:auto;bottom:auto}
+ #gl{justify-self:end}#gr{justify-self:start}
+ .gauge .gi{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--faint);transition:transform .2s,background .2s,color .2s}
+ .gauge .gi svg{width:24px}
+ .gauge b{display:block;font-size:13px;font-weight:700;color:rgba(255,255,255,.5);white-space:nowrap;transition:color .2s}
+ .gt{width:14px;flex:1}
+ #gl.full .gi{background:#cdd9ef;color:#1b2333;transform:scale(1.15)}
+ #gr.full .gi{background:var(--heart);color:#fff;transform:scale(1.15)}
+ #gr.full .gi svg{fill:currentColor}
+ .gauge.full b{color:#fff}
+ .ctl{width:min(880px,100%);justify-content:center;gap:34px;padding-top:18px}
+ .ctl button:hover{background:rgba(255,255,255,.18)}#pp:hover{background:#fff;transform:scale(1.05)}
+ main:not(#discover){width:100%;max-width:1080px;margin:0 auto;padding:12px 36px 36px}
+ #prefs,#key,#themes{max-width:720px!important}
+ #pl{max-width:820px!important}
+ .feed{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px 18px}
+ .tile .cv img{transition:transform .35s}.tile:hover .cv img{transform:scale(1.07)}
+ .pls{margin:12px 0 4px;padding:0 0 8px}.pls>button{width:180px}
+ .pls>button:hover .mos{transform:translateY(-3px)}.mos{transition:transform .2s}
+ .scenes{grid-template-columns:repeat(4,1fr)}
+ .scenes button:hover{transform:translateY(-3px)}
+ .plist button:hover{background:rgba(255,255,255,.05);border-radius:14px}
+ .plist button{padding:8px 10px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="bg"></div>
+<div id="bg"></div><div id="flash"></div>
 <div id="app">
   <header id="bar">
     <b class="logo">digging</b>
@@ -180,15 +260,18 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 
   <main id="discover">
     <div id="colbar" hidden><b id="coln"></b><span class="cp"><i id="colp"></i></span><small id="colc"></small><button id="colx" aria-label="모음집 모으기 멈추기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="card" tabindex="0" role="group" aria-label="지금 곡. 오른쪽으로 밀거나 꾹 누르면 보관, 왼쪽으로 밀면 넘기기">
+    <div class="stage">
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div class="gauge" id="gl" aria-hidden="true"><i class="gi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i><span class="gt"><i class="gf"></i></span><b>제외</b></div>
+    <div id="card" tabindex="0" role="group" aria-label="지금 곡. 오른쪽으로 끌면 보관, 왼쪽으로 끌면 제외">
       <div id="art"></div>
-      <div class="cap"><b class="stamp" id="sk">넘기기</b><b class="stamp" id="sv">보관</b></div>
+      <div class="cap"><b class="stamp" id="sk">제외</b><b class="stamp" id="sv">보관</b></div>
       <div id="frame"><div id="player"></div></div>
       <div class="info">
         <h2 id="title">곡을 찾는 중…</h2>
         <p id="artist"></p>
         <div class="tm" aria-hidden="true"><span id="tcur">0:00</span><div class="prog"><i id="prog"></i></div><span id="tdur">0:00</span></div>
-        <p id="hint"><span>← 넘기기</span><span>꾹 누르거나 밀어서 보관 →</span></p>
+        <p id="hint"><span>← 제외</span><span>꾹 누르거나 밀어서 보관 →</span></p>
       </div>
       <div id="shade"><svg viewBox="0 0 24 24">
         <clipPath id="fill"><rect id="lvl" x="0" y="24" width="24" height="24"/></clipPath>
@@ -196,11 +279,14 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
         <path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z" style="fill:var(--heart)" clip-path="url(#fill)"/>
       </svg></div>
     </div>
+    <div class="gauge" id="gr" aria-hidden="true"><i class="gi"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg></i><span class="gt"><i class="gf"></i></span><b>보관</b></div>
+    </div>
     <div class="ctl">
-      <button id="skip" aria-label="넘기기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button id="skip" aria-label="제외"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <button id="pp" aria-label="재생"><svg viewBox="0 0 24 24"><path id="pi" d="M8 5v14l11-7z"/></svg></button>
       <button id="keep" aria-label="보관"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg></button>
     </div>
+    <p class="keys">카드 위아래를 잡고 좌우로 끌어요 · <kbd>←</kbd> 제외 · <kbd>Space</kbd> 재생 · <kbd>→</kbd> 보관</p>
   </main>
 
   <main id="library" hidden>
@@ -513,11 +599,60 @@ function fly(dx,dy,kind){
  if(!cur||busy)return;
  if(kind==='keep')keep();
  const d=Math.hypot(dx,dy)||1,k=Math.max(innerWidth,innerHeight)*1.1/d;
- stamp(kind==='keep'?1:-1);
- card.style.transition='transform .28s ease-in,opacity .28s';
- card.style.transform=`translate(${dx*k}px,${dy*k}px) rotate(${dx>0?12:-12}deg)`;card.style.opacity=0;
- setTimeout(()=>next(kind==='keep'?'keep':'skip'),260);
+ stamp(kind==='keep'?1:-1);gauge(kind==='keep'?1:-1);
+ burst(kind,1);flash(kind);hit(kind);
+ card.style.transition='transform .34s cubic-bezier(.5,0,.75,0),opacity .34s';
+ card.style.transform=`translate(${dx*k}px,${dy*k}px) rotate(${dx>0?14:-14}deg) scale(.92)`;card.style.opacity=0;
+ setTimeout(()=>{gauge(0);next(kind==='keep'?'keep':'skip')},300);
 }
+/* 효과: 카드 뒤 캔버스에 파티클과 충격파, 배경에 색 번쩍임. 플레이어 위에는 절대 그리지 않음 */
+const fx=$('#fx'),fctx=fx.getContext('2d'),gl=$('#gl'),gr=$('#gr'),RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:true};
+let parts=[],rings=[],fraf=0,full=0;
+const COL={keep:['#ff4d67','#ff8fa3','#ffd166','#ffffff','#c2185b'],skip:['#a9bde0','#e3eaf6','#6f82a6','#ffffff','#46546f']};
+function fxSize(){const r=fx.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(fx.width!==Math.round(r.width*d)||fx.height!==Math.round(r.height*d)){fx.width=Math.round(r.width*d);fx.height=Math.round(r.height*d)}fctx.setTransform(d,0,0,d,0,0);return r}
+function origin(kind){const r=fx.getBoundingClientRect(),c=card.getBoundingClientRect(),g=(kind==='keep'?gr:gl).querySelector('.gt').getBoundingClientRect();
+ const gx=g.width?g.left+g.width/2:(kind==='keep'?c.right:c.left);return{x:gx-r.left,y:c.top+c.height/2-r.top,cx:(kind==='keep'?c.right:c.left)-r.left,h:c.height}}
+function burst(kind,power){
+ if(RM.matches||!fctx)return;fxSize();
+ const o=origin(kind),dir=kind==='keep'?1:-1,cs=COL[kind],n=Math.round(54*power);
+ for(let i=0;i<n;i++){const fromCard=i%2,a=(Math.random()-.5)*Math.PI*.9,sp=3+Math.random()*10*power;
+  parts.push({x:fromCard?o.cx:o.x,y:o.y+(Math.random()-.5)*o.h*(fromCard?.8:.5),vx:Math.cos(a)*sp*dir,vy:Math.sin(a)*sp-2,life:1,dec:.011+Math.random()*.014,
+   sz:2.5+Math.random()*6,c:cs[Math.random()*cs.length|0],sh:kind==='keep'&&Math.random()<.45?'h':kind==='skip'&&Math.random()<.5?'s':'d',rot:Math.random()*6,vr:(Math.random()-.5)*.3})}
+ rings.push({x:o.x,y:o.y,r:8,life:1,c:cs[0]},{x:o.cx,y:o.y,r:4,life:.8,c:cs[3]});
+ if(!fraf)fraf=requestAnimationFrame(ftick);
+}
+function spark(kind,p){
+ if(RM.matches||!fctx||Math.random()>p*.55)return;fxSize();
+ const o=origin(kind),g=(kind==='keep'?gr:gl).querySelector('.gt').getBoundingClientRect(),r=fx.getBoundingClientRect(),cs=COL[kind];
+ const y=g.height?g.bottom-g.height*Math.min(1,p)-r.top:o.y;
+ parts.push({x:o.x,y,vx:(Math.random()-.5)*3,vy:-1-Math.random()*2.5,life:1,dec:.03,sz:1.5+Math.random()*3,c:cs[Math.random()*cs.length|0],sh:'d',rot:0,vr:0});
+ if(!fraf)fraf=requestAnimationFrame(ftick);
+}
+function heart(x,y,z){fctx.beginPath();fctx.moveTo(x,y+z*.35);fctx.bezierCurveTo(x,y,x-z*.5,y-z*.15,x-z*.5,y+z*.15);fctx.bezierCurveTo(x-z*.5,y+z*.5,x,y+z*.7,x,y+z*.9);fctx.bezierCurveTo(x,y+z*.7,x+z*.5,y+z*.5,x+z*.5,y+z*.15);fctx.bezierCurveTo(x+z*.5,y-z*.15,x,y,x,y+z*.35);fctx.fill()}
+function ftick(){
+ const r=fxSize();fctx.clearRect(0,0,r.width,r.height);fctx.globalCompositeOperation='lighter';
+ parts=parts.filter(q=>(q.life-=q.dec)>0);rings=rings.filter(q=>(q.life-=.035)>0);
+ for(const q of parts){q.vy+=.16;q.vx*=.985;q.x+=q.vx;q.y+=q.vy;q.rot+=q.vr;fctx.globalAlpha=Math.min(1,q.life*1.4);fctx.fillStyle=q.c;fctx.shadowColor=q.c;fctx.shadowBlur=10;
+  if(q.sh==='h')heart(q.x,q.y,q.sz*2.4);
+  else if(q.sh==='s'){fctx.save();fctx.translate(q.x,q.y);fctx.rotate(q.rot);fctx.fillRect(-q.sz,-q.sz*.25,q.sz*2,q.sz*.5);fctx.restore()}
+  else{fctx.beginPath();fctx.arc(q.x,q.y,q.sz*.6,0,7);fctx.fill()}}
+ for(const q of rings){q.r+=10*q.life+2;fctx.globalAlpha=q.life*.8;fctx.strokeStyle=q.c;fctx.shadowColor=q.c;fctx.shadowBlur=18;fctx.lineWidth=4*q.life;fctx.beginPath();fctx.arc(q.x,q.y,q.r,0,7);fctx.stroke()}
+ fctx.globalAlpha=1;fctx.shadowBlur=0;fctx.globalCompositeOperation='source-over';
+ fraf=parts.length||rings.length?requestAnimationFrame(ftick):0;
+}
+function gauge(v){
+ const k=Math.max(0,Math.min(1,v)),s=Math.max(0,Math.min(1,-v));
+ gr.style.setProperty('--p',k);gl.style.setProperty('--p',s);
+ const f=k>=1?1:s>=1?-1:0;
+ gr.classList.toggle('full',f===1);gl.classList.toggle('full',f===-1);
+ card.classList.toggle('gk',f===1);card.classList.toggle('gs',f===-1);
+ gr.querySelector('b').textContent=f===1?'놓으면 보관':'보관';gl.querySelector('b').textContent=f===-1?'놓으면 제외':'제외';
+ if(f&&f!==full){buzz(25);burst(f>0?'keep':'skip',.25)}
+ full=f;
+}
+function flash(kind){if(RM.matches)return;const e=$('#flash');e.className=(kind==='keep'?'k':'s')+' on';requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.remove('on')))}
+function hit(kind){const e=kind==='keep'?gr:gl;e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),520)}
+addEventListener('resize',()=>{if(fraf)fxSize()});
 /* 카드 제스처: 오른쪽으로 밀기 = 보관하고 다음 곡, 다른 쪽 = 넘기기, 꾹 누르기 = 보관
    영상 위를 누르면 유튜브 플레이어가 받으므로, 영상 위아래 카드 부분을 잡고 밀어요 */
 let g=null,raf=0;
@@ -525,7 +660,8 @@ const sk=$('#sk'),sv=$('#sv');
 function stamp(v){sv.style.opacity=Math.max(0,Math.min(1,v));sk.style.opacity=Math.max(0,Math.min(1,-v))}
 const isKeep=(dx,dy)=>dx>0&&Math.abs(dx)>Math.abs(dy);
 function fill(p){lvl.setAttribute('y',24-24*p);shade.style.opacity=p>0?.35+.65*p:0;card.classList.toggle('hold',p>0)}
-function done(){shade.classList.add('pop');setTimeout(()=>{shade.classList.remove('pop');fill(0)},650)}
+function done(){shade.classList.add('pop');burst('keep',.6);flash('keep');setTimeout(()=>{shade.classList.remove('pop');fill(0)},650)}
+const TH=()=>Math.max(110,Math.min(220,card.offsetWidth*.3));   /* 이만큼 끌면 게이지가 다 참 */
 function holdTick(){
  if(!g||g.drag||g.done)return;
  const p=Math.min(1,Math.max(0,(performance.now()-g.t-WAIT)/HOLD));
@@ -536,33 +672,38 @@ function holdTick(){
 }
 card.addEventListener('pointerdown',e=>{
  if(g||!cur)return;
- g={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),buzz:0,drag:false,done:false};
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ g={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),buzz:0,drag:false,done:false,mouse:e.pointerType==='mouse'};
  try{card.setPointerCapture(e.pointerId)}catch(_){}
- card.style.transition='none';card.classList.remove('in');
- raf=requestAnimationFrame(holdTick);
+ card.style.transition='none';card.classList.remove('in');card.classList.add('drag');
+ if(!g.mouse)raf=requestAnimationFrame(holdTick);   /* 꾹 눌러 보관은 터치에서만. 마우스는 끌어서 */
 });
 card.addEventListener('pointermove',e=>{
  if(!g||e.pointerId!==g.id||g.done)return;
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(!g.drag&&Math.hypot(dx,dy)>12){g.drag=true;cancelAnimationFrame(raf);fill(0)}
- if(g.drag){card.style.transform=`translate(${dx}px,${dy*.6}px) rotate(${dx/22}deg)`;const m=Math.hypot(dx,dy)/110;stamp(isKeep(dx,dy)?m:-m)}
+ if(g.drag){card.style.transform=`translate(${dx}px,${dy*(g.mouse?.25:.6)}px) rotate(${dx/22}deg)`;const m=(g.mouse?Math.abs(dx):Math.hypot(dx,dy))/TH(),v=(g.mouse?dx>0:isKeep(dx,dy))?m:-m;stamp(v);gauge(v);if(m>.35)spark(v>0?'keep':'skip',m)}
 });
 function end(e,cancel){
  if(!g||e.pointerId!==g.id)return;
- const h=g,dx=e.clientX-h.x,dy=e.clientY-h.y;g=null;cancelAnimationFrame(raf);
+ const h=g,dx=e.clientX-h.x,dy=e.clientY-h.y;g=null;cancelAnimationFrame(raf);card.classList.remove('drag');
  if(h.done)return;
  fill(0);
  if(h.drag){
-  if(!cancel&&Math.hypot(dx,dy)>90)return fly(dx,dy,isKeep(dx,dy)?'keep':'skip');
-  card.style.transition='transform .25s';card.style.transform='';stamp(0);
+  const m=(h.mouse?Math.abs(dx):Math.hypot(dx,dy))/TH(),k=h.mouse?dx>0:isKeep(dx,dy);
+  if(!cancel&&m>=1)return fly(dx,h.mouse?dy*.25:dy,k?'keep':'skip');
+  card.style.transition='transform .4s cubic-bezier(.3,1.6,.5,1)';card.style.transform='';stamp(0);gauge(0);
  }
 }
 card.addEventListener('pointerup',e=>end(e));
 card.addEventListener('pointercancel',e=>end(e,true));
 card.addEventListener('contextmenu',e=>e.preventDefault());
-card.addEventListener('keydown',e=>{
- if(e.key==='Enter'){keep();fill(1);done()}
- else if(e.key==='ArrowRight')fly(120,0,'keep');else if(e.key==='ArrowLeft')fly(-120,0,'skip');
+card.addEventListener('keydown',e=>{if(e.key==='Enter'){keep();fill(1);done()}});
+/* 키보드: ← 제외, → 보관, Space 재생/일시정지 (발견 화면에서, 글자 입력 중이 아닐 때) */
+addEventListener('keydown',e=>{
+ if($('#discover').hidden||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();if(e.repeat||!cur||busy||g)return;const k=e.key==='ArrowRight';gauge(k?1:-1);setTimeout(()=>fly(k?160:-160,0,k?'keep':'skip'),110)}
+ else if(e.key===' '&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('#pp').click()}
 });
 
 /* 아래 버튼: 넘기기 · 재생/일시정지 · 보관 */
