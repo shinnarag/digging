@@ -23,3 +23,10 @@ CREATE TABLE IF NOT EXISTS artists (
   kept INTEGER NOT NULL DEFAULT 0,
   updated_at INTEGER NOT NULL
 );
+
+-- 유튜브 검색 결과 캐시 (서버 키로 검색). 같은 검색어(소문자)는 7일 동안 모든 사용자가 함께 씀
+CREATE TABLE IF NOT EXISTS searches (
+  q TEXT PRIMARY KEY,
+  items TEXT NOT NULL,         -- JSON 배열: {id, title, channel}
+  t INTEGER NOT NULL
+);

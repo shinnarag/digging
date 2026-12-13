@@ -6,6 +6,7 @@
    POST /artist {name, from}  사용자가 넣은(typed) 또는 보관한 곡의(kept) 아티스트 이름을 셈
    GET  /artists             자동 완성용 아티스트 (보관한 곡에서 1번, 직접 넣은 건 2명 이상). 1시간 캐시
    POST /vocal               예전에 분석한 곡 중 가사·연주곡 구분이 비어 있는 곡을 한 번에 최대 5곡씩 채움 (다른 분석 값은 그대로)
+   GET  /search?q=…          유튜브 검색 (서버 비밀값 YT_KEY 로). 같은 검색어는 모든 사용자가 7일 동안 함께 씀. 하루 검색 상한 SEARCH_LIMIT
    POST /theme {text}        주제 문구를 장르·분위기 검색어로 바꿈 (제미나이 글자 호출 1번, 같은 주제는 30일 캐시)
    제미나이 키는 Worker 비밀값 GEMINI_KEY 에만 둠 */
 const ID = /^[A-Za-z0-9_-]{11}$/;
@@ -59,6 +60,26 @@ export default {
         await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, vocal, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
           .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), res.v || 'unknown', meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
         return json({ ...res, from: mode === 'text' ? 'title' : 'video' });
+      }
+      if (req.method === 'GET' && url.pathname === '/search') {
+        if (!ok) return json({ error: '허용되지 않은 사이트예요' }, 403);
+        if (!env.YT_KEY) return json({ error: '서버에 유튜브 키가 없어요', code: 'nokey' }, 503);
+        const q = (url.searchParams.get('q') || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+        if (!q || q.length > 120 || /[\u0000-\u001f]/.test(q)) return json({ error: '검색어가 올바르지 않아요' }, 400);
+        const k = q.toLowerCase();
+        const hit = await env.DB.prepare('SELECT items, t FROM searches WHERE q = ?').bind(k).first();
+        if (hit && Date.now() - hit.t < 7 * 864e5) return json({ items: JSON.parse(hit.items), cached: true });
+        /* 음악 주제(Topic) 채널 곡이 잘 나오게 "provided to youtube"를 붙여 먼저 찾고, 없으면 그대로 다시 찾음. 유튜브 호출마다 하루 상한에 셈 */
+        let items = [];
+        for (const qq of [q + ' "provided to youtube"', q]) {
+          const day = new Date().toISOString().slice(0, 10) + ' search', cap = Number(env.SEARCH_LIMIT) || 95;
+          await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(day).run();
+          if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(day).first('n') > cap) return json({ error: '오늘 검색을 다 썼어요', code: 'quota' }, 429);
+          items = await ytSearch(env, qq);
+          if (items.length) break;
+        }
+        await env.DB.prepare('INSERT INTO searches (q, items, t) VALUES (?, ?, ?) ON CONFLICT(q) DO UPDATE SET items = excluded.items, t = excluded.t').bind(k, JSON.stringify(items), Date.now()).run();
+        return json({ items });
       }
       if (req.method === 'POST' && url.pathname === '/vocal') {
         if (!ok) return json({ error: '허용되지 않은 사이트예요' }, 403);
@@ -139,7 +160,8 @@ export default {
       }
       return json({ error: 'not found' }, 404);
     } catch (e) {
-      return json({ error: String(e && e.message || e).slice(0, 200) }, 500);
+      const st = e && (e.status === 429 || e.status === 502) ? e.status : 500;
+      return json({ error: String(e && e.message || e).slice(0, 200), code: st === 429 ? 'quota' : undefined }, st);
     }
   },
 };
@@ -242,4 +264,20 @@ async function vocalOnly(env, id, t, mode) {
   let o = {};
   try { o = JSON.parse((c && c.content && c.content.parts || []).map(p => p.text || '').join('')); } catch (e) { throw new Error('결과를 읽지 못했어요'); }
   return ['vocal', 'instrumental'].includes(o.vocal) ? o.vocal : '';
+}
+
+/* 유튜브 검색 한 번 (할당량 100). 음악 분류, 외부 재생 허용 영상만. 곡 id·제목·채널만 돌려줌 */
+async function ytSearch(env, q) {
+  const u = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&videoSyndicated=true&maxResults=50&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(env.YT_KEY);
+  /* 키에 웹사이트 제한을 걸어 둔 경우에도 쓸 수 있게 앱 주소를 Referer로 보냄 */
+  const ref = ((env.ALLOWED_ORIGINS || '').split(',')[0] || '').trim();
+  const r = await fetch(u, { headers: ref ? { Referer: ref + '/' } : {} });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const why = (j.error && j.error.errors && j.error.errors[0] && j.error.errors[0].reason) || '';
+    const e = new Error(/quota/i.test(why) ? '오늘 검색을 다 썼어요' : '유튜브 검색에 실패했어요');
+    e.status = /quota/i.test(why) ? 429 : 502;
+    throw e;
+  }
+  return (j.items || []).filter(i => i.id && ID.test(i.id.videoId || '')).map(i => ({ id: i.id.videoId, title: String(i.snippet.title || '').slice(0, 200), channel: String(i.snippet.channelTitle || '').slice(0, 100) }));
 }

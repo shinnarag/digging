@@ -7,6 +7,8 @@ compatibility_date = "2026-12-01"
 ALLOWED_ORIGINS = "https://shinnarag.github.io"
 # 하루에 새로 분석하는 곡 수 상한
 DAILY_LIMIT = "200"
+# 하루 유튜브 검색 횟수 상한 (기본 할당량 10,000 = 검색 100번. 여유를 두고 95)
+SEARCH_LIMIT = "95"
 
 [[d1_databases]]
 binding = "DB"
@@ -14,3 +16,4 @@ database_name = "digging"
 database_id = "15585403-3d99-4e30-af12-0ac1413a362a"
 
 # 제미나이 키는 여기 쓰지 말고: npx wrangler secret put GEMINI_KEY
+# 유튜브 키도 여기 쓰지 말고: npx wrangler secret put YT_KEY
