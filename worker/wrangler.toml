@@ -12,6 +12,12 @@ SEARCH_LIMIT = "95"
 # 한 사람(접속 IP)당 하루 검색 횟수와 새 분석 곡 수
 PER_IP_SEARCH = "20"
 PER_IP_ANALYZE = "30"
+# 이 날짜의 유튜브 인기 음악 차트(한국·미국·일본 약 100곡)를 5분마다 4곡씩 미리 분석. 끝나면 멈춤. 비우면 꺼짐
+CHARTS_RUN = "2026-12-14"
+CHART_BATCH = "4"
+
+[triggers]
+crons = ["*/5 * * * *"]
 
 [[d1_databases]]
 binding = "DB"

@@ -168,7 +168,73 @@ export default {
       return json({ error: String(e && e.message || e).slice(0, 200), code: st === 429 ? 'quota' : undefined }, st);
     }
   },
+  /* 5분마다: CHARTS_RUN 날짜의 인기 음악 차트 곡을 몇 곡씩 미리 분석. 다 끝나면 아무것도 안 함 */
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(chartsTick(env).catch(() => {}));
+  },
 };
+
+/* 유튜브 인기 음악 차트(한국 50, 미국 30, 일본 20, 겹치는 곡 빼고)를 한 번만 받아 두고,
+   아직 분석 안 된 곡을 한 번에 CHART_BATCH 곡씩 분석. 한 번 정한 목록(CHARTS_RUN 날짜)이 끝나면 멈춤.
+   다시 돌리려면 wrangler.toml 의 CHARTS_RUN 날짜를 바꾸고 다시 배포 */
+const CHART_LONG = /playlist|플레이리스트|\d+\s?hours?|1시간|\bmix\b|믹스|compilation|full album|non-?stop|논스톱|teaser|티저|reaction|리액션|behind|비하인드|making|메이킹|shorts/i;
+async function chartsTick(env) {
+  const run = String(env.CHARTS_RUN || '').trim();
+  if (!run || !env.GEMINI_KEY || !env.YT_KEY) return { off: true };
+  const doneKey = 'charts done ' + run, listKey = '@charts ' + run;
+  if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(doneKey).first('n')) return { done: 0, left: 0 };
+  let row = await env.DB.prepare('SELECT items FROM searches WHERE q = ?').bind(listKey).first();
+  let ids = row ? JSON.parse(row.items) : null;
+  if (!ids) {
+    ids = [];
+    for (const [rc, n] of [['KR', 50], ['US', 30], ['JP', 20]]) {
+      for (const v of await chart(env, rc, n)) if (!ids.includes(v)) ids.push(v);
+    }
+    await env.DB.prepare('INSERT INTO searches (q, items, t) VALUES (?, ?, ?) ON CONFLICT(q) DO UPDATE SET items = excluded.items, t = excluded.t').bind(listKey, JSON.stringify(ids), Date.now()).run();
+  }
+  const have = new Set();
+  for (let i = 0; i < ids.length; i += 90) {
+    const part = ids.slice(i, i + 90);
+    if (!part.length) continue;
+    const { results } = await env.DB.prepare(`SELECT id FROM analyses WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all();
+    results.forEach(r => have.add(r.id));
+  }
+  const todo = ids.filter(x => !have.has(x));
+  let done = 0, skip = [];
+  for (const id of todo.slice(0, Number(env.CHART_BATCH) || 4)) {
+    const day = new Date().toISOString().slice(0, 10), cap = Number(env.DAILY_LIMIT) || 200;
+    await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(day).run();
+    if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(day).first('n') > cap) break;   /* 오늘 분석 한도를 넘으면 내일 이어서 */
+    const meta = await oembed(id);
+    if (!meta) { skip.push(id); continue; }
+    let res = null, mode = '', stop = false;
+    for (const m of ['clip', 'full', 'text']) {
+      try { const r = await gemini(env, id, meta, m); if (r.tags.length) { res = r; mode = m; break; } }
+      catch (e) { if (e.status === 429) { stop = true; break; } }
+    }
+    if (stop) break;   /* 제미나이 한도: 다음 차례에 다시 */
+    if (!res) { skip.push(id); continue; }
+    await env.DB.prepare('INSERT OR IGNORE INTO analyses (id, tags, queries, vocal, title, artist, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, JSON.stringify(res.tags), JSON.stringify(res.q), res.v || 'unknown', meta.title, meta.artist, MODEL + (mode === 'text' ? ' text' : ' video'), Date.now()).run();
+    done++;
+  }
+  if (skip.length) {   /* 분석이 안 되는 곡은 목록에서 빼서 계속 붙잡지 않음 */
+    ids = ids.filter(x => !skip.includes(x));
+    await env.DB.prepare('UPDATE searches SET items = ? WHERE q = ?').bind(JSON.stringify(ids), listKey).run();
+  }
+  const left = todo.length - done - skip.length;
+  if (left <= 0) await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO NOTHING').bind(doneKey).run();
+  return { done, left: Math.max(0, left) };
+}
+async function chart(env, rc, n) {
+  const u = 'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&videoCategoryId=10&maxResults=' + n + '&regionCode=' + rc + '&key=' + encodeURIComponent(env.YT_KEY);
+  const ref = ((env.ALLOWED_ORIGINS || '').split(',')[0] || '').trim();
+  const r = await fetch(u, { headers: ref ? { Referer: ref + '/' } : {} });
+  if (!r.ok) return [];
+  const j = await r.json().catch(() => ({}));
+  const secs = d => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
+  return (j.items || []).filter(i => ID.test(i.id || '') && !CHART_LONG.test(i.snippet?.title || '') && secs(i.contentDetails?.duration) >= 60 && secs(i.contentDetails?.duration) <= 600).map(i => i.id);
+}
 
 /* 표 보기용 (구글 시트 IMPORTDATA). 수식으로 읽히지 않게 = + - @ 로 시작하는 글자 앞에 공백을 둠 */
 function csv(v) {
