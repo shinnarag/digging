@@ -3,7 +3,11 @@
 Cloudflare Worker + D1. 곡 분석을 한곳에 저장해서 모든 사용자가 함께 씁니다.
 제미나이 키는 Worker 비밀값으로만 두고, 저장소에는 넣지 않습니다.
 
-## 배포 (처음 한 번)
+## 배포
+
+GitHub 자동 배포가 연결돼 있어요 (2026-12-15). `main`에 올리면 Cloudflare가 `worker` 폴더를 `npx wrangler deploy`로 배포해요. 비밀값은 그대로 남아요.
+
+### 처음 한 번 (직접 배포할 때)
 
 ```sh
 cd worker
@@ -27,6 +31,7 @@ npx wrangler secret put GEMINI_KEY      # Google AI Studio 키 입력
 - `POST /analyze {"id":"유튜브 영상 id"}` 저장된 게 없으면 제미나이로 분석해 저장
 - 분석 요청은 `ALLOWED_ORIGINS`에 적은 사이트에서만 받고, 하루 새 분석은 `DAILY_LIMIT`곡까지
 - 곡 제목과 채널은 브라우저가 보낸 값이 아니라 유튜브에서 직접 받아 씀
+- 5분마다 도는 예약 작업: `CHARTS_RUN` 날짜의 유튜브 인기 음악 차트(한국·미국·일본 약 100곡)를 `CHART_BATCH`곡씩 미리 분석하고, 다 끝나면 멈춤. `CHARTS_RUN`을 비우면 꺼짐
 
 ## 무료 범위 (Workers Free, 2026년 12월 기준)
 
