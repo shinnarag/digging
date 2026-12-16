@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS analyses (
   model TEXT,
   created_at INTEGER NOT NULL
 );
--- 하루 새 분석 횟수 (제미나이 사용량 상한)
+-- 하루 새 분석 횟수 (제미나이 사용량 상한). 한 사람당 한도 줄(날짜 + 종류 + IP 해시)은 7일 뒤 자동 삭제
 CREATE TABLE IF NOT EXISTS daily (
   day TEXT PRIMARY KEY,
   n INTEGER NOT NULL
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS artists (
   updated_at INTEGER NOT NULL
 );
 
--- 유튜브 검색 결과 캐시 (서버 키로 검색). 같은 검색어(소문자)는 7일 동안 모든 사용자가 함께 씀
+-- 유튜브 검색 결과 캐시 (서버 키로 검색). 같은 검색어(소문자)는 7일 동안 모든 사용자가 함께 씀. 받아 온 지 30일이 지난 줄은 자동 삭제
 CREATE TABLE IF NOT EXISTS searches (
   q TEXT PRIMARY KEY,
   items TEXT NOT NULL,         -- JSON 배열: {id, title, channel}

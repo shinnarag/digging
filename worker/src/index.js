@@ -168,18 +168,33 @@ export default {
       return json({ error: String(e && e.message || e).slice(0, 200), code: st === 429 ? 'quota' : undefined }, st);
     }
   },
-  /* 5분마다: CHARTS_RUN 날짜의 인기 음악 차트 곡을 몇 곡씩 미리 분석. 다 끝나면 아무것도 안 함 */
+  /* 5분마다: 인기 음악 차트 곡을 몇 곡씩 미리 분석 (CHARTS_UNTIL 까지는 날마다 새 목록, 그 뒤엔 CHARTS_RUN 한 번). 다 끝나면 아무것도 안 함.
+     한 시간에 한 번은 오래된 기록을 지움 */
   async scheduled(event, env, ctx) {
     ctx.waitUntil(chartsTick(env).catch(() => {}));
+    ctx.waitUntil(sweep(env, event && event.scheduledTime).catch(() => {}));
   },
 };
 
+/* 오래된 기록 지우기 (개인정보처리방침의 보유 기간): 한 사람당 하루 한도를 세는 줄(날짜 + 종류 + IP 해시)은 7일 뒤,
+   검색 결과(차트 목록 포함)는 마지막으로 받아 온 지 30일 뒤. 하루 합계 줄(날짜만, 날짜 + search 등)은 남김 */
+async function sweep(env, now) {
+  const d = new Date(now || Date.now());
+  if (d.getUTCMinutes() >= 5) return { skip: true };
+  const cut = new Date(d.getTime() - 7 * 864e5).toISOString().slice(0, 10);
+  const a = await env.DB.prepare("DELETE FROM daily WHERE day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] * *' AND substr(day, 1, 10) < ?").bind(cut).run();
+  const b = await env.DB.prepare('DELETE FROM searches WHERE t < ?').bind(d.getTime() - 30 * 864e5).run();
+  return { daily: a.meta && a.meta.changes, searches: b.meta && b.meta.changes };
+}
+
 /* 유튜브 인기 음악 차트(한국 50, 미국 30, 일본 20, 겹치는 곡 빼고)를 한 번만 받아 두고,
    아직 분석 안 된 곡을 한 번에 CHART_BATCH 곡씩 분석. 한 번 정한 목록(CHARTS_RUN 날짜)이 끝나면 멈춤.
-   다시 돌리려면 wrangler.toml 의 CHARTS_RUN 날짜를 바꾸고 다시 배포 */
+   다시 돌리려면 wrangler.toml 의 CHARTS_RUN 날짜를 바꾸고 다시 배포.
+   CHARTS_UNTIL(한국 날짜)이 있으면 그날까지는 날마다 그날의 차트를 새로 받아 새 곡만 분석 (하루 분석 한도 DAILY_LIMIT 안에서). 그 뒤엔 저절로 멈춤 */
 const CHART_LONG = /playlist|플레이리스트|\d+\s?hours?|1시간|\bmix\b|믹스|compilation|full album|non-?stop|논스톱|teaser|티저|reaction|리액션|behind|비하인드|making|메이킹|shorts/i;
 async function chartsTick(env) {
-  const run = String(env.CHARTS_RUN || '').trim();
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), until = String(env.CHARTS_UNTIL || '').trim();
+  const run = /^\d{4}-\d\d-\d\d$/.test(until) && today <= until ? today : String(env.CHARTS_RUN || '').trim();
   if (!run || !env.GEMINI_KEY || !env.YT_KEY) return { off: true };
   const doneKey = 'charts done ' + run, listKey = '@charts ' + run;
   if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(doneKey).first('n')) return { done: 0, left: 0 };

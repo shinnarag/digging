@@ -35,7 +35,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 main{flex:1;min-height:0;overflow-y:auto;padding:6px 22px 18px;animation:view .28s ease-out}
 @keyframes view{from{opacity:0;transform:translateY(10px)}}
 #discover{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:4px 14px 14px}
-#card{flex:1;max-width:var(--cw,100%);margin-inline:auto;min-height:0;position:relative;display:flex;flex-direction:column;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 28px 56px -16px rgba(0,0,0,.7);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform;transition:scale .2s}
+#card{--ring:0 0 0 calc(var(--k,0)*2px) rgba(255,77,103,calc(var(--k,0)*.9)),0 0 0 calc(var(--s,0)*2px) rgba(205,214,236,calc(var(--s,0)*.7));flex:1;max-width:var(--cw,100%);margin-inline:auto;min-height:0;position:relative;display:flex;flex-direction:column;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 28px 56px -16px rgba(0,0,0,.7),var(--ring);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform;transition:scale .2s}
 #card.in{animation:in .32s cubic-bezier(.2,.8,.3,1)}
 @keyframes in{from{opacity:0;transform:translateY(18px) scale(.95)}}
 #card.hold{scale:.97}
@@ -43,11 +43,10 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 22px 18px;animation:view .2
 #card:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 30%,transparent 55%,rgba(0,0,0,.72));pointer-events:none}
 .cap{flex:1;min-height:56px;position:relative;z-index:1}
 #frame{position:relative;z-index:3;width:100%;aspect-ratio:16/9;min-height:200px;background:#000;flex:none}
-#frame iframe{display:block;width:100%;height:100%;border:0;filter:grayscale(var(--s,0)) brightness(calc(1 - var(--s,0)*.3));transition:filter .12s}
-/* 끄는 동안에만 영상 위에 물들임: 보관(오른쪽)은 빨강이 오른쪽에서 번지고, 제외(왼쪽)는 회색이 번지며 영상이 흑백으로 바래요. 놓으면 바로 사라짐 */
-#frame:before,#frame:after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .12s}
-#frame:before{background:linear-gradient(270deg,rgba(255,77,103,.85),rgba(255,77,103,.45) 45%,rgba(255,77,103,.12) 85%);mix-blend-mode:screen;opacity:calc(var(--k,0)*var(--k,0)*.9)}
-#frame:after{background:linear-gradient(90deg,rgba(20,22,28,.75),rgba(20,22,28,.35) 55%,rgba(20,22,28,.08));opacity:calc(var(--s,0)*.9)}
+#frame iframe{display:block;width:100%;height:100%;border:0}
+/* 끄는 동안 물들임: 유튜브 규정상 플레이어 앞에는 아무것도 겹치지 않음. 영상 위아래 카드 부분과 카드 테두리에만 번짐 (플레이어보다 뒤 층).
+   보관(오른쪽)은 빨강이 오른쪽에서, 제외(왼쪽)는 회색이 왼쪽에서 번지고 놓으면 바로 사라짐 */
+#card:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(270deg,rgba(255,77,103,calc(var(--k,0)*var(--k,0)*.62)),rgba(255,77,103,calc(var(--k,0)*var(--k,0)*.2)) 55%,transparent 90%),linear-gradient(90deg,rgba(150,160,186,calc(var(--s,0)*var(--s,0)*.5)),rgba(150,160,186,calc(var(--s,0)*var(--s,0)*.16)) 55%,transparent 90%)}
 .info{flex:1.25;min-height:130px;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 22px 22px}
 h2{font-size:clamp(26px,7.6vw,34px);font-weight:800;line-height:1.15;letter-spacing:-.035em;margin:0 0 6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 16px rgba(0,0,0,.4)}
 #artist{margin:0;font-size:16px;font-weight:600;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -181,6 +180,12 @@ input{font:inherit;font-size:16px;color:inherit;background:var(--faint);border:1
 .wide{width:100%;margin:8px 0 12px}
 #pgo{position:sticky;bottom:0;margin-top:18px;box-shadow:0 -14px 24px 6px var(--bg)}
 .ghost{min-height:44px;color:var(--dim);font-size:14px;text-decoration:underline}
+/* 이용 안내·개인정보처리방침: 어느 화면에서든 맨 아래 작은 글씨로 열 수 있음 (유튜브 API 정책) */
+#legal{flex:none;margin:0;padding:4px 12px 8px;text-align:center;font-size:11px;color:rgba(255,255,255,.36)}
+#legal a{display:inline-block;padding:4px 3px}#legal a:hover{color:rgba(255,255,255,.8)}
+.agree{font-size:12px;color:rgba(255,255,255,.46);margin:-8px 0 16px}.agree a,.doc a{text-decoration:underline;text-underline-offset:2px}
+.doc h3{font-size:15px;margin:26px 0 8px}.doc p,.doc ul{color:var(--dim);font-size:14px;line-height:1.7;margin:0 0 12px}
+.doc ul{padding-left:1.2em}.doc li{display:list-item;margin:0 0 6px}.doc b{color:var(--ink);font-weight:600}.doc .day{font-size:13px}
 ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-height:1.7}
 #colbar{flex:none;align-self:center;display:inline-flex;align-items:center;gap:8px;max-width:min(420px,100%);margin:0 auto 10px;padding:3px 4px 3px 14px;border-radius:999px;background:var(--faint);font-size:13px}
 #colbar:before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--heart)}
@@ -205,8 +210,8 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 #halo i.full{opacity:1}
 #halo i.hit{animation:halo .6s ease-out}
 @keyframes halo{0%{opacity:1;filter:brightness(1.35)}100%{opacity:0}}
-.gauge{--p:0;--c:255,255,255;position:absolute;top:0;bottom:0;width:120px;display:grid;place-items:center;pointer-events:none;z-index:5}
-/* 끄는 동안 카드가 아이콘 쪽으로 와도 ✕·하트가 영상 위에 보이게 (끄는 동안에만, 놓으면 사라짐) */
+.gauge{--p:0;--c:255,255,255;position:absolute;top:0;bottom:0;width:120px;display:grid;place-items:center;pointer-events:none;z-index:-1}
+/* 아이콘은 카드보다 뒤 층: 카드가 아이콘 쪽으로 오면 카드에 가려지고, 영상 위로는 올라오지 않음 (유튜브 규정) */
 .gauge .ico{filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
 #gl{left:-40px;--c:220,228,245}#gr{right:-40px;--c:255,92,118}
 .gauge .ico{display:none;position:relative;width:46px;height:46px;stroke:rgb(var(--c));stroke-width:1.3;opacity:clamp(0,calc((var(--p) - .2)*1.5),1);transform:scale(calc(.8 + var(--p)*.2));transition:opacity .12s,transform .2s cubic-bezier(.3,1.6,.5,1),fill .2s,stroke-width .2s}
@@ -242,7 +247,7 @@ body{min-width:240px}
  #colbar{width:auto}
  .stage{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:36px}
  #card{flex:none;width:var(--cw,880px);max-width:none;min-height:0}
- #card:hover{box-shadow:0 0 0 1px rgba(255,255,255,.18),0 28px 56px -16px rgba(0,0,0,.7)}
+ #card:hover{box-shadow:0 0 0 1px rgba(255,255,255,.18),0 28px 56px -16px rgba(0,0,0,.7),var(--ring)}
  .cap{flex:none;height:54px;min-height:0}
  .info{flex:none;min-height:0;padding:14px 28px 22px}
  h2{font-size:30px;-webkit-line-clamp:1}
@@ -254,7 +259,7 @@ body{min-width:240px}
  .ctl{width:min(880px,100%);justify-content:center;gap:34px;padding-top:18px}
  .ctl .rp:hover{color:rgba(255,255,255,.7)}.ctl .rp.on:hover{color:#fff}#pp:hover{transform:scale(1.05)}
  main:not(#discover){width:100%;max-width:1080px;margin:0 auto;padding:12px 36px 36px}
- #prefs,#key,#themes{max-width:720px!important}
+ #prefs,#key,#themes,#terms,#privacy{max-width:720px!important}
  #pl{max-width:820px!important}
  .feed{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px 18px}
  .tile .cv img{transition:transform .35s}.tile:hover .cv img{transform:scale(1.07)}
@@ -278,7 +283,7 @@ body{min-width:240px}
 #discover.dock #dockbar{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;background:#15171e;font-size:13px}
 #dockt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 #dockx{flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--dim)}#dockx svg{width:18px}
-body.docked #pl,body.docked #library{padding-bottom:300px!important}
+body.docked #pl,body.docked #library,body.docked #terms,body.docked #privacy{padding-bottom:300px!important}
 .plist li.now b{color:var(--heart)}
 .plist li.now b:before{content:'';display:inline-block;width:12px;height:11px;margin-right:7px;vertical-align:-1px;background:linear-gradient(var(--heart),var(--heart)) 0 100%/2px 60% no-repeat,linear-gradient(var(--heart),var(--heart)) 5px 100%/2px 100% no-repeat,linear-gradient(var(--heart),var(--heart)) 10px 100%/2px 40% no-repeat;animation:eq .9s ease-in-out infinite alternate}
 body.paused .plist li.now b:before{animation-play-state:paused}
@@ -343,6 +348,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
 
   <main id="prefs" hidden>
     <div class="top"><button id="pback" aria-label="뒤로"><svg viewBox="0 0 24 24" width="23"><path d="M15 5l-7 7 7 7"/></svg></button><div class="steps" id="dots"><i></i><i></i><i></i></div></div>
+    <p class="agree" id="agree" hidden>시작하면 <a href="#terms">이용 안내</a>와 <a href="#privacy">개인정보처리방침</a>, <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a>에 동의하게 됩니다.</p>
     <section class="step" id="ps0">
       <h1 id="ptitle">요즘 어떤 순간에<br>음악을 들어요?</h1>
       <p class="note">끌리는 장면을 골라 주세요. 여러 개 골라도 돼요.</p>
@@ -413,6 +419,62 @@ body.paused .plist li.now b:before{animation-play-state:paused}
     <button class="ghost" id="kdel">저장된 키 지우기</button>
   </main>
 
+  <main id="terms" class="doc" hidden>
+    <div class="top"><button class="dback" aria-label="뒤로"><svg viewBox="0 0 24 24" width="23"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+    <h1>이용 안내</h1>
+    <p>digging은 YouTube API 서비스로 음악 영상을 찾고, YouTube 공식 플레이어로 재생하는 음악 발견 서비스입니다.</p>
+    <ul>
+      <li>digging을 이용하면 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a>에 동의하게 됩니다.</li>
+      <li>이용 중 처리되는 정보는 <a href="#privacy">개인정보처리방침</a>과 <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>에서 확인할 수 있습니다.</li>
+      <li>영상과 음악의 권리는 각 권리자에게 있고, digging은 영상을 저장하거나 내려받지 않습니다.</li>
+      <li>재생 중 광고는 YouTube가 제공합니다.</li>
+      <li>서비스는 테스트 중이라 예고 없이 바뀌거나 멈출 수 있고, 하루 이용 한도가 있습니다.</li>
+    </ul>
+    <p>문의: <a href="mailto:shinnarag@gmail.com">shinnarag@gmail.com</a></p>
+  </main>
+
+  <main id="privacy" class="doc" hidden>
+    <div class="top"><button class="dback" aria-label="뒤로"><svg viewBox="0 0 24 24" width="23"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+    <h1>개인정보처리방침</h1>
+    <p class="day">시행일: 2026년 12월 16일</p>
+    <p>digging(이하 "서비스")은 회원가입과 로그인이 없고, 이름·이메일·전화번호를 받지 않습니다. 서비스는 YouTube API 서비스를 사용합니다. <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>도 함께 확인해 주세요.</p>
+    <h3>1. 처리하는 정보, 목적, 보유 기간</h3>
+    <ul>
+      <li><b>브라우저에만 저장하는 정보.</b> 취향 설정(고른 순간, 장르, 아티스트), 보관한 곡, 모음집, 넘긴 곡 기록(최근 600곡), 재생 설정입니다. 곡 추천과 보관함에 쓰고, 이 목록 자체는 서버로 보내지 않습니다. 브라우저 데이터를 지울 때까지 남습니다.</li>
+      <li><b>검색어.</b> 장르·분위기 말, 좋아하는 아티스트 이름, 주제에서 만든 검색어를 서버로 보내 YouTube에서 곡을 찾습니다. 검색어와 결과만 저장해 모든 이용자가 함께 쓰고, 누가 검색했는지는 저장하지 않습니다. 마지막으로 받아 온 지 30일이 지나면 삭제합니다.</li>
+      <li><b>보관한 곡의 YouTube 영상 ID.</b> 곡 분석(태그, 비슷한 곡 검색어, 가사 유무)을 만들어 모든 이용자가 함께 씁니다. 곡 단위로 저장하고 이용자와 연결하지 않습니다.</li>
+      <li><b>아티스트 이름.</b> 직접 입력한 이름과 보관한 곡의 아티스트 이름을 자동 완성에 씁니다. 이름과 횟수만 저장하고 이용자와 연결하지 않습니다. 직접 입력한 이름은 두 번 이상 들어온 경우에만 다른 이용자에게 보입니다.</li>
+      <li><b>직접 쓴 모음집 주제(최대 40자).</b> 주제를 검색어로 바꾸려고 서버를 거쳐 Google Gemini로 보냅니다. 결과는 30일 동안 임시 저장합니다.</li>
+      <li><b>접속 IP 주소.</b> 하루 이용 한도(검색 20회, 새 분석 30곡)를 확인하는 데만 씁니다. IP 주소는 저장하지 않고, 날짜와 섞어 만든 해시값 일부와 횟수만 저장해 7일이 지나면 삭제합니다.</li>
+      <li><b>이용자가 넣은 YouTube·Gemini API 키(선택).</b> 이용자의 브라우저에만 저장하고 Google API 요청에만 씁니다. 키 화면의 "저장된 키 지우기"를 누를 때까지 남습니다.</li>
+    </ul>
+    <h3>2. 쿠키와 기기 저장소</h3>
+    <p>서비스는 자체 쿠키를 쓰지 않고, 위 정보를 브라우저 저장소(localStorage)에 저장합니다. 광고와 방문 분석 도구는 없습니다. 영상은 YouTube 공식 플레이어로 재생되며, 재생 과정에서 YouTube(Google)가 쿠키 등으로 정보를 수집할 수 있습니다. 이 부분은 Google 개인정보처리방침을 따릅니다.</p>
+    <h3>3. 외부 서비스와 국외 이전</h3>
+    <p>서비스는 정보를 판매하거나 광고 목적으로 제공하지 않습니다. 아래 업체의 서버는 국외에 있을 수 있습니다.</p>
+    <ul>
+      <li><b>Google (YouTube 검색, 플레이어, 섬네일).</b> 곡 검색과 재생에 씁니다. 검색어, 영상 ID, 재생할 때의 IP 주소와 브라우저 정보가 전달됩니다.</li>
+      <li><b>Google (Gemini API).</b> 곡 분석과 주제를 검색어로 바꾸는 데 씁니다. 영상 주소, 곡 제목, 아티스트, 주제 문구가 전달됩니다.</li>
+      <li><b>Cloudflare (Workers, D1).</b> 서버와 데이터베이스를 운영합니다. 1번의 서버 저장 정보와 접속 IP 주소가 전달됩니다.</li>
+      <li><b>GitHub (Pages).</b> 웹 페이지를 제공합니다. 접속 IP 주소 등 접속 기록이 전달됩니다.</li>
+      <li><b>jsDelivr.</b> 글꼴 파일을 제공합니다. 접속 IP 주소 등 접속 기록이 전달됩니다.</li>
+    </ul>
+    <h3>4. 이용자의 권리와 삭제 방법</h3>
+    <ul>
+      <li>브라우저에 저장된 정보는 브라우저 설정에서 이 사이트의 데이터를 지우면 모두 삭제됩니다. API 키는 키 화면의 "저장된 키 지우기"로 지울 수 있습니다.</li>
+      <li>서버에 저장된 정보는 이용자와 연결돼 있지 않아 개인별로 찾을 수 없습니다. 지우고 싶은 검색어, 아티스트 이름, 주제 문구를 문의처로 알려 주시면 확인한 뒤 삭제합니다.</li>
+    </ul>
+    <h3>5. 안전 조치</h3>
+    <p>모든 통신은 HTTPS로 이뤄집니다. 서버의 API 키는 비밀값으로만 보관하고, IP 주소는 원문으로 저장하지 않습니다.</p>
+    <h3>6. 아동</h3>
+    <p>서비스는 만 14세 미만 아동의 개인정보를 따로 수집하지 않습니다.</p>
+    <h3>7. 문의</h3>
+    <p><a href="mailto:shinnarag@gmail.com">shinnarag@gmail.com</a></p>
+    <h3>8. 방침의 변경</h3>
+    <p>방침이 바뀌면 이 페이지에 알리고 시행일을 고칩니다.</p>
+  </main>
+
+  <p id="legal"><a href="#terms">이용 안내</a> · <a href="#privacy">개인정보처리방침</a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a></p>
   <div id="toast" role="status"></div>
 </div>
 
@@ -622,6 +684,7 @@ window.onYouTubeIframeAPIReady=()=>{
  }});
 };
 function boot(){
+ if(DOCS.includes(location.hash.slice(1)))return;   /* 이용 안내·방침을 바로 연 경우엔 그 화면을 그대로 둠 */
  if(!canSearch()){location.hash='key';return}
  if(!S.setup){if(!S.off.length&&!S.fav.length&&!S.moods.length){S.off=[...SEEDS];store()}location.hash='prefs';return}
  if(!window.YT&&!$('#api')){const s=document.createElement('script');s.id='api';s.src='https://www.youtube.com/iframe_api';document.head.append(s)}
@@ -650,7 +713,20 @@ function mark(){
 }
 let toastT;
 /* mid: 곡을 담았을 때. 화면 가운데에 작고 반투명하게 1초쯤 떴다 사라짐 */
-function toast(m,mid){const e=$('#toast');e.textContent=m;e.classList.toggle('mid',!!mid);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),mid?Math.max(1100,m.length*45):Math.max(1800,m.length*70))}
+/* 유튜브 규정: 알림이 플레이어 앞에 겹치지 않게. 원래 자리가 영상과 겹치면 영상 바로 아래(자리가 없으면 위)에 띄움 */
+function clearOf(e,mid){
+ e.style.top=e.style.bottom='';
+ const app=$('#app'),fr=$('#frame');if($('#discover').hidden&&!$('#discover').classList.contains('dock'))return;
+ let x=0,y=0;const a=app.getBoundingClientRect();
+ if($('#discover').classList.contains('dock')){const r=fr.getBoundingClientRect();x=r.left-a.left;y=r.top-a.top}
+ else for(let n=fr;n&&n!==app;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}   /* 끄는 중 움직임은 빼고 제자리 기준 */
+ const fw=fr.offsetWidth,fh=fr.offsetHeight;if(!fw||!fh)return;
+ const w=e.offsetWidth,h=e.offsetHeight,l=e.offsetLeft-w/2,t=e.offsetTop-(mid?h/2:0),pad=12;
+ if(l+w<x||l>x+fw||t+h<y-pad||t>y+fh+pad)return;
+ let nt=y+fh+pad;if(nt+h>app.offsetHeight-8)nt=y-pad-h;if(nt<8)return;
+ e.style.bottom='auto';e.style.top=(nt+(mid?h/2:0))+'px';
+}
+function toast(m,mid){const e=$('#toast');e.textContent=m;e.classList.toggle('mid',!!mid);clearOf(e,!!mid);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),mid?Math.max(1100,m.length*45):Math.max(1800,m.length*70))}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function keep(){
  if(!cur)return;
@@ -908,7 +984,7 @@ async function widen(p){
  p.songs=o;return got.length;
 }
 function dockUI(){
- const h=location.hash.slice(1),on=(h==='pl'||h==='library')&&!!cur;
+ const h=location.hash.slice(1),on=(h==='pl'||h==='library'||h==='terms'||h==='privacy')&&!!cur;   /* 이용 안내·방침을 읽는 동안에도 플레이어는 보이게 */
  const d=$('#discover');d.classList.toggle('dock',on);if(on)d.hidden=false;document.body.classList.toggle('docked',on);
  $('#dockt').textContent=cur?cur.title+' · '+cur.artist:'';markNow();
 }
@@ -1112,6 +1188,7 @@ function prefs(){
  [0,1,2].forEach(i=>$('#ps'+i).hidden=i!==st());
  [...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i<=PS));
  $('#pback').style.visibility=first&&PS===0?'hidden':'';
+ {const ag=$('#agree');ag.hidden=!first;if(first)$('#ps'+st()).querySelector('.note').after(ag)}   /* 처음 시작할 때만: 방침·약관 동의 안내 */
  const any=st()===0?S.moods.length:st()===1?SEEDS.some(q=>!S.off.includes(q)):S.fav.length;
  $('#pgo').textContent=PS<2?(any?'다음':'건너뛰기'):first?'이걸로 시작':'저장';
  if(st()===0){
@@ -1176,19 +1253,23 @@ $('#kf').onsubmit=e=>{
 };
 $('#kdel').onclick=()=>{KEY=GKEY='';try{localStorage.removeItem('yt-key');localStorage.removeItem('gm-key')}catch(e){}route();toast('키를 지웠어요')};
 
+const DOCS=['terms','privacy'];let PV='',NAV=0;
+document.querySelectorAll('.dback').forEach(b=>b.onclick=()=>{if(NAV>0)history.back();else location.hash=S.setup?'':'prefs'});
 function route(){
- const h=location.hash.slice(1),v=['library','key','prefs','pl','themes'].includes(h)?h:'discover';
- for(const m of ['discover','library','key','prefs','pl','themes'])$('#'+m).hidden=m!==v;
+ const h=location.hash.slice(1),v=['library','key','prefs','pl','themes',...DOCS].includes(h)?h:'discover';
+ for(const m of ['discover','library','key','prefs','pl','themes',...DOCS])$('#'+m).hidden=m!==v;
+ if(DOCS.includes(v))$('#'+v).scrollTop=0;
  if(v==='pl')plView();
  if(v==='themes')themes();
  $('#bar').hidden=v!=='discover';
  if(v==='library'){lib();pull()}
- if(v==='prefs'){PS=0;GX=false;$('#ain').value='';prefs();getArtists()}
+ if(v==='prefs'){if(!DOCS.includes(PV)){PS=0;GX=false;$('#ain').value=''}prefs();getArtists()}   /* 방침을 보고 돌아오면 고르던 단계 그대로 */
+ PV=v;
  if(v==='discover'){requestAnimationFrame(fit);if(canSearch()&&S.setup&&!cur&&!busy)boot()}
  dockUI();
  if(v==='key'){$('#kin').placeholder=KEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'AIza…로 시작하는 키';$('#gin').placeholder=GKEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'넣으면 보관한 곡을 AI가 분석해요'}
 }
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{NAV++;route()});
 colBar();mark();route();boot();
 }
 </script>
