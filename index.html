@@ -299,7 +299,6 @@ body.paused .plist li.now b:before{animation-play-state:paused}
     <span>
       <a href="#themes" aria-label="주제로 모음집 만들기"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h10M4 16h7"/><path d="M17.500 13v8M13.500 17h8"/></svg></a>
       <a href="#prefs" aria-label="취향 설정"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></a>
-      <a href="#key" aria-label="유튜브 API 키 설정"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg></a>
       <a href="#library" aria-label="보관함"><svg viewBox="0 0 24 24"><path d="M5 4h14M5 9h14M5 14h8M5 19h8"/><path d="M17 20v-6l4 1.5"/><circle cx="15.500" cy="20" r="1.500"/></svg><span id="cnt"></span></a>
     </span>
   </header>
@@ -456,7 +455,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
     </ul>
     <h3>4. 이용자의 권리와 삭제 방법</h3>
     <ul>
-      <li>브라우저에 저장된 정보는 브라우저 설정에서 이 사이트의 데이터를 지우면 모두 삭제됩니다. API 키는 키 화면의 "저장된 키 지우기"로 지울 수 있습니다.</li>
+      <li>브라우저에 저장된 정보는 브라우저 설정에서 이 사이트의 데이터를 지우면 모두 삭제됩니다. API 키는 <a href="#key">키 화면</a>의 "저장된 키 지우기"로 지울 수 있습니다.</li>
       <li>서버에 저장된 정보는 이용자와 연결돼 있지 않아 개인별로 찾을 수 없습니다. 지우고 싶은 검색어, 아티스트 이름, 주제 문구를 문의처로 알려 주시면 확인한 뒤 삭제합니다.</li>
     </ul>
     <h3>5. 안전 조치</h3>
@@ -550,12 +549,11 @@ async function ask(q){
  return (j.items||[]).filter(i=>i.id?.videoId).map(i=>{const ch=dec(i.snippet.channelTitle);return{id:i.id.videoId,title:dec(i.snippet.title),artist:ch.replace(/ - Topic$/,''),topic:/ - Topic$/.test(ch)}});
 }
 /* 내 유튜브 키가 없으면 서버가 대신 검색 (서버 키, 모든 사용자가 같은 검색 결과를 7일 동안 함께 씀) */
-let SRVNO=false;
-const canSearch=()=>!!KEY||(!!API&&!SRVNO);
+const canSearch=()=>!!KEY||!!API;
 async function viaServer(q){
  const r=await fetch(API+'/search?q='+encodeURIComponent(q)),j=await r.json().catch(()=>({}));
  if(!r.ok){
-  if(j.code==='nokey'||r.status===404){SRVNO=true;setTimeout(()=>{location.hash='key'},1200);throw new Error('유튜브 키를 넣으면 시작할 수 있어요')}
+  if(j.code==='nokey'||r.status===404)throw new Error('지금은 새 곡을 찾을 수 없어요. 잠시 뒤 다시 열어 주세요');   /* 키 화면은 메뉴에서 숨겨 둠 (주소 끝에 #key 를 붙이면 열림) */
   throw new Error(j.code==='quota'?'오늘 검색을 다 썼어요. 내일 새 곡을 찾아 드릴게요':'유튜브 검색에 실패했어요');
  }
  const items=(Array.isArray(j.items)?j.items:[]).filter(i=>i&&/^[A-Za-z0-9_-]{11}$/.test(i.id)).map(i=>{const ch=dec(String(i.channel||''));return{id:i.id,title:dec(String(i.title||'')),artist:ch.replace(/ - Topic$/,''),topic:/ - Topic$/.test(ch)}});
