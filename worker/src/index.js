@@ -190,30 +190,39 @@ async function sweep(env, now) {
 /* 유튜브 인기 음악 차트(한국 50, 미국 30, 일본 20, 겹치는 곡 빼고)를 한 번만 받아 두고,
    아직 분석 안 된 곡을 한 번에 CHART_BATCH 곡씩 분석. 한 번 정한 목록(CHARTS_RUN 날짜)이 끝나면 멈춤.
    다시 돌리려면 wrangler.toml 의 CHARTS_RUN 날짜를 바꾸고 다시 배포.
-   CHARTS_UNTIL(한국 날짜)이 있으면 그날까지는 날마다 그날의 차트를 새로 받아 새 곡만 분석 (하루 분석 한도 DAILY_LIMIT 안에서). 그 뒤엔 저절로 멈춤 */
+   CHARTS_UNTIL(한국 날짜)이 있으면 그날까지는 날마다 그날의 차트를 새로 받아 새 곡만 분석 (하루 분석 한도 DAILY_LIMIT 안에서). 그 뒤엔 저절로 멈춤.
+   CHARTS_FILL(날짜)이 있으면 위 목록이 끝난 뒤 한 번, 더 아래 순위(200위까지) 곡으로 그날 남은 분석 한도를 채우고 멈춤 */
 const CHART_LONG = /playlist|플레이리스트|\d+\s?hours?|1시간|\bmix\b|믹스|compilation|full album|non-?stop|논스톱|teaser|티저|reaction|리액션|behind|비하인드|making|메이킹|shorts/i;
 async function chartsTick(env) {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), until = String(env.CHARTS_UNTIL || '').trim();
   const run = /^\d{4}-\d\d-\d\d$/.test(until) && today <= until ? today : String(env.CHARTS_RUN || '').trim();
-  if (!run || !env.GEMINI_KEY || !env.YT_KEY) return { off: true };
-  const doneKey = 'charts done ' + run, listKey = '@charts ' + run;
-  if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(doneKey).first('n')) return { done: 0, left: 0 };
+  const fill = String(env.CHARTS_FILL || '').trim();
+  if ((!run && !fill) || !env.GEMINI_KEY || !env.YT_KEY) return { off: true };
+  if (run) {
+    const r = await chartList(env, '@charts ' + run, 'charts done ' + run, async () => {
+      const ids = [];
+      for (const [rc, n] of [['KR', 50], ['US', 30], ['JP', 20]]) {
+        for (const v of await chart(env, rc, n)) if (!ids.includes(v)) ids.push(v);
+      }
+      return ids;
+    });
+    if (r) return r;
+  }
+  /* 위 목록이 끝난 뒤 한 번: 같은 차트의 더 아래 순위 곡으로 오늘 남은 분석 한도를 채움 (CHARTS_FILL 날짜 한 번, 끝나면 멈춤) */
+  if (!/^\d{4}-\d\d-\d\d$/.test(fill)) return { done: 0, left: 0 };
+  return (await chartList(env, '@charts fill ' + fill, 'charts done fill ' + fill, () => deepList(env), true)) || { done: 0, left: 0 };
+}
+/* 목록 하나를 CHART_BATCH 곡씩 분석. 이미 끝난 목록이면 null. first: 목록을 처음 받아 온 차례에는 저장만 하고 분석은 다음 차례부터 */
+async function chartList(env, listKey, doneKey, build, first) {
+  if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(doneKey).first('n')) return null;
   let row = await env.DB.prepare('SELECT items FROM searches WHERE q = ?').bind(listKey).first();
   let ids = row ? JSON.parse(row.items) : null;
   if (!ids) {
-    ids = [];
-    for (const [rc, n] of [['KR', 50], ['US', 30], ['JP', 20]]) {
-      for (const v of await chart(env, rc, n)) if (!ids.includes(v)) ids.push(v);
-    }
+    ids = await build();
     await env.DB.prepare('INSERT INTO searches (q, items, t) VALUES (?, ?, ?) ON CONFLICT(q) DO UPDATE SET items = excluded.items, t = excluded.t').bind(listKey, JSON.stringify(ids), Date.now()).run();
+    if (first && ids.length) return { done: 0, left: ids.length };
   }
-  const have = new Set();
-  for (let i = 0; i < ids.length; i += 90) {
-    const part = ids.slice(i, i + 90);
-    if (!part.length) continue;
-    const { results } = await env.DB.prepare(`SELECT id FROM analyses WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all();
-    results.forEach(r => have.add(r.id));
-  }
+  const have = await haveSet(env, ids);
   const todo = ids.filter(x => !have.has(x));
   let done = 0, skip = [];
   for (const id of todo.slice(0, Number(env.CHART_BATCH) || 4)) {
@@ -241,14 +250,46 @@ async function chartsTick(env) {
   if (left <= 0) await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO NOTHING').bind(doneKey).run();
   return { done, left: Math.max(0, left) };
 }
+async function haveSet(env, ids) {
+  const have = new Set();
+  for (let i = 0; i < ids.length; i += 90) {
+    const part = ids.slice(i, i + 90);
+    if (!part.length) continue;
+    const { results } = await env.DB.prepare(`SELECT id FROM analyses WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all();
+    results.forEach(r => have.add(r.id));
+  }
+  return have;
+}
+/* 한국·미국·일본 인기 음악 차트를 200위까지 받아 순위대로 번갈아 섞고, 아직 분석 안 된 곡만 남김.
+   곡 수는 목록을 만드는 때 기준으로 (하루 분석 한도 - 방문자 몫 CHART_SPARE - 오늘 이미 쓴 수) 까지만. 한도 자체는 건드리지 않음 */
+async function deepList(env) {
+  const cap = Number(env.DAILY_LIMIT) || 200, sp = Number(env.CHART_SPARE), spare = Number.isFinite(sp) && sp >= 0 ? sp : 20;
+  const used = await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(new Date().toISOString().slice(0, 10)).first('n') || 0;
+  const room = Math.max(0, cap - spare - used);
+  if (!room) return [];
+  const lists = [];
+  for (const rc of ['KR', 'US', 'JP']) lists.push(await chart(env, rc, 200));
+  const all = [];
+  for (let i = 0; i < 200; i++) for (const l of lists) if (l[i] && !all.includes(l[i])) all.push(l[i]);
+  const have = await haveSet(env, all);
+  return all.filter(x => !have.has(x)).slice(0, room);
+}
+/* 차트를 위에서부터 n위까지 (한 번에 50곡씩 이어 받음) */
 async function chart(env, rc, n) {
-  const u = 'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&videoCategoryId=10&maxResults=' + n + '&regionCode=' + rc + '&key=' + encodeURIComponent(env.YT_KEY);
   const ref = ((env.ALLOWED_ORIGINS || '').split(',')[0] || '').trim();
-  const r = await fetch(u, { headers: ref ? { Referer: ref + '/' } : {} });
-  if (!r.ok) return [];
-  const j = await r.json().catch(() => ({}));
   const secs = d => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
-  return (j.items || []).filter(i => ID.test(i.id || '') && !CHART_LONG.test(i.snippet?.title || '') && secs(i.contentDetails?.duration) >= 60 && secs(i.contentDetails?.duration) <= 600).map(i => i.id);
+  const out = [];
+  let token = '';
+  for (let got = 0; got < n; got += 50) {
+    const u = 'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&fields=nextPageToken,items(id,snippet/title,contentDetails/duration)&chart=mostPopular&videoCategoryId=10&maxResults=' + Math.min(50, n - got) + '&regionCode=' + rc + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(env.YT_KEY);
+    const r = await fetch(u, { headers: ref ? { Referer: ref + '/' } : {} });
+    if (!r.ok) break;
+    const j = await r.json().catch(() => ({}));
+    for (const i of j.items || []) if (ID.test(i.id || '') && !CHART_LONG.test(i.snippet?.title || '') && secs(i.contentDetails?.duration) >= 60 && secs(i.contentDetails?.duration) <= 600 && !out.includes(i.id)) out.push(i.id);
+    token = typeof j.nextPageToken === 'string' ? j.nextPageToken : '';
+    if (!token) break;
+  }
+  return out;
 }
 
 /* 표 보기용 (구글 시트 IMPORTDATA). 수식으로 읽히지 않게 = + - @ 로 시작하는 글자 앞에 공백을 둠 */
