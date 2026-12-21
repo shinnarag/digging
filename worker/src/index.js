@@ -172,6 +172,7 @@ export default {
      한 시간에 한 번은 오래된 기록을 지움 */
   async scheduled(event, env, ctx) {
     ctx.waitUntil(chartsTick(env).catch(() => {}));
+    ctx.waitUntil(warmTick(env).catch(() => {}));
     ctx.waitUntil(sweep(env, event && event.scheduledTime).catch(() => {}));
   },
 };
@@ -209,7 +210,7 @@ async function chartsTick(env) {
     if (r) return r;
   }
   /* 위 목록이 끝난 뒤 한 번: 같은 차트의 더 아래 순위 곡으로 오늘 남은 분석 한도를 채움 (CHARTS_FILL 날짜 한 번, 끝나면 멈춤) */
-  if (!/^\d{4}-\d\d-\d\d$/.test(fill)) return { done: 0, left: 0 };
+  if (!/^\d{4}-\d\d-\d\d[a-z]?$/.test(fill)) return { done: 0, left: 0 };   /* 같은 날 한 번 더 채울 땐 날짜 뒤에 글자 하나 (예: 2026-12-21b) */
   return (await chartList(env, '@charts fill ' + fill, 'charts done fill ' + fill, () => deepList(env), true)) || { done: 0, left: 0 };
 }
 /* 목록 하나를 CHART_BATCH 곡씩 분석. 이미 끝난 목록이면 null. first: 목록을 처음 받아 온 차례에는 저장만 하고 분석은 다음 차례부터 */
@@ -267,12 +268,44 @@ async function deepList(env) {
   const used = await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(new Date().toISOString().slice(0, 10)).first('n') || 0;
   const room = Math.max(0, cap - spare - used);
   if (!room) return [];
-  const lists = [];
-  for (const rc of ['KR', 'US', 'JP']) lists.push(await chart(env, rc, 200));
-  const all = [];
-  for (let i = 0; i < 200; i++) for (const l of lists) if (l[i] && !all.includes(l[i])) all.push(l[i]);
+  /* CHARTS_FILL_IDS(쉼표로 나눈 영상 id)가 있으면 차트 대신 그 곡들로 채움 (직접 고른 목록) */
+  const all = [...new Set(String(env.CHARTS_FILL_IDS || '').split(',').map(x => x.trim()).filter(x => ID.test(x)))];
+  if (!all.length) {
+    const lists = [];
+    for (const rc of ['KR', 'US', 'JP']) lists.push(await chart(env, rc, 200));
+    for (let i = 0; i < 200; i++) for (const l of lists) if (l[i] && !all.includes(l[i])) all.push(l[i]);
+  }
   const have = await haveSet(env, all);
   return all.filter(x => !have.has(x)).slice(0, room);
+}
+/* 한 번만: WARM_QUERIES(| 로 나눈 검색어)를 앱의 검색과 똑같이 찾아 검색 결과 표에 저장해 둠 (WARM_RUN 표시 한 번, 끝나면 멈춤).
+   한 차례에 5개씩, 하루 검색 상한 SEARCH_LIMIT 안에서만. 분석은 하지 않음. 저장된 결과는 7일 동안 방문자 검색에도 그대로 쓰임 */
+async function warmTick(env) {
+  const label = String(env.WARM_RUN || '').trim();
+  const qs = [...new Set(String(env.WARM_QUERIES || '').split('|').map(x => x.normalize('NFC').replace(/\s+/g, ' ').trim()).filter(x => x && x.length <= 120))].slice(0, 40);
+  if (!label || !qs.length || !env.YT_KEY) return { off: true };
+  const doneKey = 'warm done ' + label;
+  if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(doneKey).first('n')) return { done: 0, left: 0 };
+  const keys = qs.map(x => x.toLowerCase());
+  const { results } = await env.DB.prepare(`SELECT q FROM searches WHERE t > ? AND q IN (${keys.map(() => '?').join(',')})`).bind(Date.now() - 7 * 864e5, ...keys).all();
+  const have = new Set(results.map(r => r.q));
+  const todo = qs.filter(x => !have.has(x.toLowerCase()));
+  let done = 0;
+  for (const q of todo.slice(0, 5)) {
+    let items = [];
+    for (const qq of [q + ' "provided to youtube"', q]) {
+      const day = new Date().toISOString().slice(0, 10) + ' search', cap = Number(env.SEARCH_LIMIT) || 95;
+      await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1').bind(day).run();
+      if (await env.DB.prepare('SELECT n FROM daily WHERE day = ?').bind(day).first('n') > cap) return { done, stop: 'limit' };   /* 오늘 검색 상한: 내일 이어서 */
+      try { items = await ytSearch(env, qq); } catch (e) { return { done, stop: 'youtube' }; }
+      if (items.length) break;
+    }
+    await env.DB.prepare('INSERT INTO searches (q, items, t) VALUES (?, ?, ?) ON CONFLICT(q) DO UPDATE SET items = excluded.items, t = excluded.t').bind(q.toLowerCase(), JSON.stringify(items), Date.now()).run();
+    done++;
+  }
+  const left = todo.length - done;
+  if (left <= 0) await env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO NOTHING').bind(doneKey).run();
+  return { done, left: Math.max(0, left) };
 }
 /* 차트를 위에서부터 n위까지 (한 번에 50곡씩 이어 받음) */
 async function chart(env, rc, n) {

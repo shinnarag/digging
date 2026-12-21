@@ -19,6 +19,9 @@ CHARTS_UNTIL = "2026-12-18"
 CHART_BATCH = "4"
 # 이 날짜 표시로 한 번만: 위 차트 목록이 끝나면 같은 차트의 더 아래 순위(200위까지) 곡으로 그날 남은 분석 상한을 채움. 상한은 그대로. 비우면 꺼짐
 CHARTS_FILL = "2026-12-21"
+# 한 번만: 아래 검색어(| 로 나눔)를 앱 검색과 똑같이 찾아 검색 결과로 저장해 둠 (하루 검색 상한 안에서, 5분마다 5개씩). 분석은 안 함. 비우면 꺼짐
+WARM_RUN = "2026-12-21"
+WARM_QUERIES = "IU|BTS|BLACKPINK|NewJeans|aespa|IVE|BIGBANG|AKMU|DAY6|Sung Si Kyung|Park Hyo Shin|JANNABI|Taylor Swift|Ed Sheeran|Bruno Mars|Coldplay|Queen|The Beatles|Kenshi Yonezu"
 # 위처럼 채울 때 방문자가 보관한 곡을 분석할 몫으로 남겨 두는 곡 수
 CHART_SPARE = "20"
 
