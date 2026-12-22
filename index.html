@@ -38,8 +38,6 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 22px 18px;animation:view .2
 #card{--ring:0 0 0 calc(var(--k,0)*2px) rgba(255,77,103,calc(var(--k,0)*.9)),0 0 0 calc(var(--s,0)*2px) rgba(205,214,236,calc(var(--s,0)*.7));flex:1;max-width:var(--cw,100%);margin-inline:auto;min-height:0;position:relative;display:flex;flex-direction:column;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 28px 56px -16px rgba(0,0,0,.7),var(--ring);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform;transition:scale .2s}
 #card.in{animation:in .32s cubic-bezier(.2,.8,.3,1)}
 @keyframes in{from{opacity:0;transform:translateY(18px) scale(.95)}}
-/* 꾹 누르기: 잠깐 지난 뒤부터 카드가 조금씩 작아지고(게이지 없음), 보관되는 순간 영상 위 빈 띠에 작은 하트가 한 번 뜸. 영상 플레이어 위에는 아무것도 안 그림 */
-#card.hold{scale:calc(1 - var(--h,0)*.04)}
 #art{position:absolute;inset:-40px;background:#222 center/cover;filter:blur(30px) brightness(.6) saturate(1.4);transform:scale(1.1)}
 #card:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 30%,transparent 55%,rgba(0,0,0,.72));pointer-events:none}
 .cap{flex:1;min-height:56px;position:relative;z-index:1}
@@ -55,6 +53,7 @@ h2{font-size:clamp(26px,7.6vw,34px);font-weight:800;line-height:1.15;letter-spac
 .stamp{position:absolute;top:16px;z-index:4;padding:5px 14px;border:3px solid;border-radius:14px;font-size:22px;font-weight:900;letter-spacing:.02em;opacity:0;pointer-events:none;background:rgba(0,0,0,.25)}
 #sk{left:16px;rotate:-12deg;color:#fff}
 #sv{right:16px;rotate:12deg;color:var(--heart)}
+/* 보관되는 순간 영상 위 빈 띠에 작은 하트가 한 번 뜸. 영상 플레이어 위에는 아무것도 안 그림 */
 #pop{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;fill:var(--heart);stroke:none;opacity:0;pointer-events:none}
 #pop.on{animation:pop .6s ease-out}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}30%{opacity:1;transform:scale(1.2)}55%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-5px)}}
@@ -335,7 +334,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
         <h2 id="title">곡을 찾는 중…</h2>
         <p id="artist"></p>
         <div class="tm"><span id="tcur" aria-hidden="true">0:00</span><div class="prog" id="seek" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog"></i></div><span id="tdur">0:00</span></div>
-        <p id="hint"><span>← 제외</span><span>꾹 누르거나 밀어서 보관 →</span></p>
+        <p id="hint"><span>← 제외</span><span>밀어서 보관 →</span></p>
       </div>
     </div>
     <div class="gauge" id="gr" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.8 4.5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.6 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg></div>
@@ -493,7 +492,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
 <script>
 {
 const $=s=>document.querySelector(s);
-const HOLD=660, WAIT=320, WEEK=6048e5;
+const WEEK=6048e5;
 /* 곡 분석 서버 (Cloudflare Worker + D1). 배포한 주소를 넣으면 모든 사용자가 분석을 함께 쓰고, 제미나이 키가 없어도 돼요 */
 const API='https://digging-api.shinnarag.workers.dev';
 const LABEL={'indie pop':'인디 팝','lo-fi':'로파이','dream pop':'드림팝','city pop':'시티팝','indie folk':'인디 포크','ambient':'앰비언트','deep house':'하우스','r&b soul':'알앤비·소울','한국 인디':'한국 인디','bedroom pop':'베드룸 팝','shoegaze':'슈게이즈','jazz hop':'재즈 힙합','k-pop':'케이팝','한국 발라드':'발라드','한국 힙합':'한국 힙합','korean r&b':'한국 알앤비','트로트':'트로트','j-pop':'제이팝','anime song':'애니송','singer-songwriter':'싱어송라이터','acoustic pop':'어쿠스틱 팝','alternative rock':'얼터너티브 록','pop punk':'팝 펑크','post rock':'포스트록','math rock':'매스록','hip hop':'힙합','neo soul':'네오 소울','funk disco':'펑크·디스코','synthwave':'신스웨이브','edm':'EDM','melodic techno':'테크노','drum and bass':'드럼앤베이스','jazz':'재즈','bossa nova':'보사노바','classical piano':'클래식 피아노','new age piano':'뉴에이지','film soundtrack':'영화 음악','ccm worship':'CCM','latin pop':'라틴','afrobeats':'아프로비츠'};
@@ -806,43 +805,31 @@ function gauge(v){
  full=f;
 }
 function glow(kind){for(const e of kind==='keep'?[gr,$('#hr')]:[gl,$('#hl')]){e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),620)}}
-/* 카드 제스처: 오른쪽으로 밀기 = 보관하고 다음 곡, 다른 쪽 = 넘기기, 꾹 누르기 = 보관
+/* 카드 제스처: 오른쪽으로 밀기 = 보관하고 다음 곡, 다른 쪽 = 넘기기. 누르고 있는 것만으로는 아무 일도 없음 (폰·PC 모두)
    영상 위를 누르면 유튜브 플레이어가 받으므로, 영상 위아래 카드 부분을 잡고 밀어요 */
-let g=null,raf=0;
+let g=null;
 function stamp(){}   /* 카드 위 '보관/제외' 도장 글자는 뺌 (끄는 쪽 화면 물들임으로만 표시) */
 const isKeep=(dx,dy)=>dx>0&&Math.abs(dx)>Math.abs(dy);
-function fill(p){card.style.setProperty('--h',p);card.classList.toggle('hold',p>0)}   /* 누르고 있는 만큼 카드가 살짝 작아짐 */
 let popT=0;
-function done(){card.style.transition='';fill(0);pop.classList.remove('on');void pop.offsetWidth;pop.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>pop.classList.remove('on'),650)}   /* 보관된 순간: 카드가 제 크기로 돌아오며 작은 하트가 한 번 */
+function done(){card.style.transition='';pop.classList.remove('on');void pop.offsetWidth;pop.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>pop.classList.remove('on'),650)}   /* 보관된 순간: 작은 하트가 한 번 */
 const TH=()=>Math.max(110,Math.min(220,card.offsetWidth*.3));   /* 이만큼 끌면 게이지가 다 참 */
-function holdTick(){
- if(!g||g.drag||g.done)return;
- const p=Math.min(1,Math.max(0,(performance.now()-g.t-WAIT)/HOLD));
- fill(p);
- if(p>0&&performance.now()-g.buzz>110){g.buzz=performance.now();buzz(8+p*14|0)}
- if(p>=1){g.done=true;keep();done();return}
- raf=requestAnimationFrame(holdTick);
-}
 card.addEventListener('pointerdown',e=>{
  if(g||!cur||$('#discover').classList.contains('dock'))return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
- g={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),buzz:0,drag:false,done:false,mouse:e.pointerType==='mouse'};
+ g={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,mouse:e.pointerType==='mouse'};
  try{card.setPointerCapture(e.pointerId)}catch(_){}
  card.style.transition='none';card.classList.remove('in');card.classList.add('drag');
- if(!g.mouse)raf=requestAnimationFrame(holdTick);   /* 꾹 눌러 보관은 터치에서만. 마우스는 끌어서 */
 });
 card.addEventListener('pointermove',e=>{
- if(!g||e.pointerId!==g.id||g.done)return;
+ if(!g||e.pointerId!==g.id)return;
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
- if(!g.drag&&Math.hypot(dx,dy)>12){g.drag=true;cancelAnimationFrame(raf);fill(0)}
+ if(!g.drag&&Math.hypot(dx,dy)>12)g.drag=true;
  if(g.drag){card.style.transform=`translate(${dx}px,${dy*(g.mouse?.25:.6)}px) rotate(${dx/22}deg)`;const m=(g.mouse?Math.abs(dx):Math.hypot(dx,dy))/TH(),v=(g.mouse?dx>0:isKeep(dx,dy))?m:-m;stamp(v);gauge(v)}
 });
 function end(e,cancel){
  if(!g||e.pointerId!==g.id)return;
- const h=g,dx=e.clientX-h.x,dy=e.clientY-h.y;g=null;cancelAnimationFrame(raf);card.classList.remove('drag');
- if(h.done)return;
- if(!h.drag)card.style.transition='';   /* 다 차기 전에 떼면 조용히 제 크기로 */
- fill(0);
+ const h=g,dx=e.clientX-h.x,dy=e.clientY-h.y;g=null;card.classList.remove('drag');
+ if(!h.drag)card.style.transition='';
  if(h.drag){
   const m=(h.mouse?Math.abs(dx):Math.hypot(dx,dy))/TH(),k=h.mouse?dx>0:isKeep(dx,dy);
   if(!cancel&&m>=1)return fly(dx,h.mouse?dy*.25:dy,k?'keep':'skip');
@@ -883,10 +870,10 @@ $('#skip').onclick=()=>fly(-120,0,'skip');
 $('#keep').onclick=()=>{
  if(!cur)return;
  const c=colNow();
- if(c){if(c.songs.some(x=>same(x,cur))){c.songs=c.songs.filter(x=>!same(x,cur));store();colBar();mark();toast('모음집에서 뺐어요');return}keep();fill(1);done();return}   /* 모음집 모드에선 그 모음집에서만 넣고 뺌 */
+ if(c){if(c.songs.some(x=>same(x,cur))){c.songs=c.songs.filter(x=>!same(x,cur));store();colBar();mark();toast('모음집에서 뺐어요');return}keep();done();return}   /* 모음집 모드에선 그 모음집에서만 넣고 뺌 */
  const old=savedOf(cur);
  if(old){unkeep(old.id);toast('보관함에서 뺐어요');return}
- keep();fill(1);done();
+ keep();done();
 };
 setInterval(()=>{
  if(!ready||!player.getDuration)return;
@@ -901,7 +888,7 @@ function lib(){
  const cs=$('#cols');cs.textContent='';$('#colw').hidden=!S.cols.length;
  cs.append(...S.cols.map(c=>{const m=el('div',{className:'mos'});mosaic(m,c.songs);return el('button',{onclick:()=>{PL={name:c.name,sub:'내 모음집',songs:c.songs,col:c.id};location.hash='pl'}},m,el('b',{textContent:c.name}),el('small',{textContent:c.songs.length+'곡'}))}));
  const box=$('#list');box.textContent='';
- if(!S.saved.length){$('#plw').hidden=$('#savh').hidden=true;box.append(el('p',{className:'empty',textContent:'아직 보관한 곡이 없어요. 마음에 드는 곡을 오른쪽으로 밀거나 꾹 눌러 담아 보세요.'}));return}
+ if(!S.saved.length){$('#plw').hidden=$('#savh').hidden=true;box.append(el('p',{className:'empty',textContent:'아직 보관한 곡이 없어요. 마음에 드는 곡을 오른쪽으로 밀어 담아 보세요.'}));return}
  box.append(el('div',{className:'feed'},...S.saved.map(t=>{
   const go=el('button',{className:'go'},el('span',{className:'cv'},el('img',{src:`https://i.ytimg.com/vi/${encodeURIComponent(t.id)}/mqdefault.jpg`,alt:'',loading:'lazy'})),el('b',{textContent:t.title}),el('small',{textContent:t.artist}));
   go.onclick=()=>{load({...t});location.hash=''};
