@@ -186,20 +186,7 @@ input{font:inherit;font-size:16px;color:inherit;background:var(--faint);border:1
 .doc h3{font-size:15px;margin:26px 0 8px}.doc p,.doc ul{color:var(--dim);font-size:14px;line-height:1.7;margin:0 0 12px}
 .doc ul{padding-left:1.2em}.doc li{display:list-item;margin:0 0 6px}.doc b{color:var(--ink);font-weight:600}.doc .day{font-size:13px}
 ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-height:1.7}
-/* 메인 화면 취향 고르기: 영상 위에 겹치지 않고 카드 위쪽에 한 줄 */
-#tune{flex:none;align-self:center;width:100%;max-width:880px;margin:0 auto 10px}
-#tune .agree{margin:0 0 8px;text-align:center}
-.tabs{display:flex;justify-content:center;gap:8px}
-.tabs button{min-height:40px;padding:0 16px;border-radius:20px;background:var(--faint);color:rgba(255,255,255,.78);font-size:14px;font-weight:600;white-space:nowrap}
-.tabs button[aria-expanded=true]{background:#fff;color:#111}
-.tabs small:empty{display:none}
-.tabs small{margin-left:5px;font-size:13px;opacity:.6}
-#tray>small{display:block;margin:10px 0 0;text-align:center;font-size:12px;color:var(--dim)}
-#traych{display:flex;gap:8px;margin:8px 0 0;padding:3px;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent)}
-#traych::-webkit-scrollbar{display:none}
-#traych:before,#traych:after{content:'';flex:0 0 6px}
-#traych button{flex:none;min-height:40px;padding:0 15px;border-radius:20px;background:var(--faint);color:var(--dim);font-size:14px;font-weight:600;white-space:nowrap}
-#traych button.on{background:#fff;color:#111}
+#discover .agree{flex:none;margin:0 0 10px;text-align:center}
 #colbar{flex:none;align-self:center;display:inline-flex;align-items:center;gap:8px;max-width:min(420px,100%);margin:0 auto 10px;padding:3px 4px 3px 14px;border-radius:999px;background:var(--faint);font-size:13px}
 #colbar:before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--heart)}
 #colbar b{flex:0 1 auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -317,11 +304,7 @@ body.paused .plist li.now b:before{animation-play-state:paused}
   </header>
 
   <main id="discover">
-    <div id="tune">
-      <p class="agree" id="agree" hidden>digging을 이용하면 <a href="#terms">이용 안내</a>와 <a href="#privacy">개인정보처리방침</a>, <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a>에 동의하게 됩니다.</p>
-      <div class="tabs" id="tabs" role="group" aria-label="취향 고르기"><button aria-controls="tray" aria-expanded="false">순간<small></small></button><button aria-controls="tray" aria-expanded="false">장르<small></small></button><button aria-controls="tray" aria-expanded="false">아티스트<small></small></button></div>
-      <div id="tray" hidden><small></small><div id="traych"></div></div>
-    </div>
+    <p class="agree" id="agree" hidden>digging을 이용하면 <a href="#terms">이용 안내</a>와 <a href="#privacy">개인정보처리방침</a>, <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a>에 동의하게 됩니다.</p>
     <div id="colbar" hidden><b id="coln"></b><small id="colc"></small><button id="colx" aria-label="모음집 모으기 멈추기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="stage">
     <div class="gauge" id="gl" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
@@ -695,7 +678,7 @@ function play(){if(ready&&cur)player.loadVideoById(cur.id)}
 window.onYouTubeIframeAPIReady=()=>{
  player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
   onReady:()=>{ready=true;play()},
-  onStateChange:e=>{state=e.data;icon();document.body.classList.toggle('paused',e.data!==1);if(e.data===1){fails=0;if(!S.setup){S.setup=true;store();tune()}}if(e.data===0){if(S.rp==='one'&&cur){player.seekTo(0,true);player.playVideo()}else next('end')}},
+  onStateChange:e=>{state=e.data;icon();document.body.classList.toggle('paused',e.data!==1);if(e.data===1){fails=0;if(!S.setup){S.setup=true;store();agree()}}if(e.data===0){if(S.rp==='one'&&cur){player.seekTo(0,true);player.playVideo()}else next('end')}},
   onError:()=>{if(++fails>5){toast('재생할 수 있는 곡을 찾지 못했어요');return}toast('외부 재생이 막힌 영상은 건너뛰어요');next('pass')}
  }});
 };
@@ -1113,7 +1096,7 @@ const THEMES={
 };
 const colNow=()=>S.cols.find(c=>c.id===S.colOn&&!c.done)||null;
 function colBar(){
- const c=colNow();$('#colbar').hidden=!c;$('#tune').hidden=!!c;if(!c)return;
+ const c=colNow();$('#colbar').hidden=!c;if(!c)return;
  $('#coln').textContent=c.name;$('#colc').textContent=c.songs.length+'곡';
 }
 /* 새 모음집을 노래 위주 / 연주곡 위주 / 상관없이 모을지. 이미 모으던 모음집은 만들 때 고른 대로 */
@@ -1202,29 +1185,10 @@ function recA(){
  if(rec.length<6)rec=[...rec,...ARTISTS.filter(a=>!have(a)&&a.g.includes('K')&&!rec.includes(a))];
  return rec.slice(0,10);
 }
-/* 메인 화면 위쪽 취향 고르기. TN: 열린 칸 (-1 닫힘, 0 순간, 1 소리, 2 아티스트) */
-let TN=-1;
-function tune(){
- $('#agree').hidden=S.setup;   /* 처음 온 사람이 첫 곡을 재생할 때까지 약관·방침 안내를 보여 줌 */
- const cnt=[S.moods.length,onG().length,S.fav.length];
- [...$('#tabs').children].forEach((b,i)=>{b.setAttribute('aria-expanded',i===TN);b.querySelector('small').textContent=cnt[i]||''});
- requestAnimationFrame(fit);
-}
-function tray(){
- const box=$('#tray'),t=$('#traych'),x=t.scrollLeft;box.hidden=TN<0;t.textContent='';tune();if(TN<0)return;
- box.querySelector('small').textContent=['10개까지 고를 수 있어요. ','5개까지 고를 수 있어요. ',''][TN]+'다음 곡부터 반영돼요';
- const chip=(name,is,tog)=>{const b=el('button',{textContent:name}),up=()=>{b.className=is()?'on':'';b.setAttribute('aria-pressed',is())};b.onclick=()=>{tog();up();tune()};up();return b};
- if(TN===0)t.append(...[...S.moods,...Object.keys(SCENE).filter(k=>!S.moods.includes(k))].map(k=>chip(k,()=>S.moods.includes(k),()=>togM(k))));
- if(TN===1){const top=topG();t.append(...[...top,...SEEDS.filter(q=>!top.includes(q))].map(q=>chip(LABEL[q],()=>!S.off.includes(q),()=>togG(q))))}
- if(TN===2)t.append(el('button',{textContent:'이름으로 찾기',onclick:()=>{location.hash='prefs'}}),
-  ...S.fav.map(a=>{const b=el('button',{className:'on',textContent:disp(a)+'  ×',onclick:()=>{S.fav=S.fav.filter(x=>x!==a);store();tray()}});b.setAttribute('aria-label',disp(a)+' 빼기');return b}),
-  ...recA().map(a=>el('button',{textContent:a.ko,onclick:()=>{addFav(a.en);tray()}})));
- t.scrollLeft=x;
-}
-[...$('#tabs').children].forEach((b,i)=>b.onclick=()=>{TN=TN===i?-1:i;$('#traych').scrollLeft=0;tray()});
-$('#traych').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();e.currentTarget.scrollLeft+=e.deltaY}},{passive:false});   /* 마우스 휠로도 옆으로 */
 const ORD=[2,0,1],st=()=>ORD[PS];
 const grad=c=>`linear-gradient(135deg,${c})`;
+/* 처음 온 사람이 첫 곡을 재생할 때까지 영상 위쪽에 약관·방침 안내 한 줄 */
+function agree(){$('#agree').hidden=S.setup;requestAnimationFrame(fit)}
 function pick(arr,v){return arr.includes(v)?arr.filter(x=>x!==v):[...arr,v]}
 function prefs(){
  [0,1,2].forEach(i=>$('#ps'+i).hidden=i!==st());
@@ -1301,7 +1265,7 @@ function route(){
  if(v==='library'){lib();pull()}
  if(v==='prefs'){if(!DOCS.includes(PV)){PS=0;GX=false;$('#ain').value=''}prefs();getArtists()}   /* 방침을 보고 돌아오면 고르던 단계 그대로 */
  PV=v;
- if(v==='discover'){tray();if(canSearch()&&!cur&&!busy)boot()}
+ if(v==='discover'){agree();if(canSearch()&&!cur&&!busy)boot()}
  dockUI();
  if(v==='key'){$('#kin').placeholder=KEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'AIza…로 시작하는 키';$('#gin').placeholder=GKEY?'저장돼 있어요. 바꾸려면 새 키를 넣으세요':'넣으면 보관한 곡을 AI가 분석해요'}
 }
