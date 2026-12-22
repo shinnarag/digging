@@ -48,7 +48,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 22px 18px;animation:view .2
 /* 끄는 동안 물들임: 유튜브 규정상 플레이어 앞에는 아무것도 겹치지 않음. 영상 위아래 카드 부분과 카드 테두리에만 번짐 (플레이어보다 뒤 층).
    보관(오른쪽)은 빨강이 오른쪽에서, 제외(왼쪽)는 회색이 왼쪽에서 번지고 놓으면 바로 사라짐 */
 #card:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(270deg,rgba(255,77,103,calc(var(--k,0)*var(--k,0)*.62)),rgba(255,77,103,calc(var(--k,0)*var(--k,0)*.2)) 55%,transparent 90%),linear-gradient(90deg,rgba(150,160,186,calc(var(--s,0)*var(--s,0)*.5)),rgba(150,160,186,calc(var(--s,0)*var(--s,0)*.16)) 55%,transparent 90%)}
-.info{flex:1.25;min-height:130px;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 22px 22px}
+.info{flex:1.25 0 auto;min-height:130px;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 22px 22px}
 h2{font-size:clamp(26px,7.6vw,34px);font-weight:800;line-height:1.15;letter-spacing:-.035em;margin:0 0 6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 16px rgba(0,0,0,.4)}
 #artist{margin:0;font-size:16px;font-weight:600;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hint{display:flex;justify-content:space-between;margin:16px 0 0;font-size:12px;font-weight:600;color:rgba(255,255,255,.55)}
@@ -193,6 +193,7 @@ ol{margin:0 0 16px;padding-left:1.3em;color:var(--dim);font-size:14px;line-heigh
 .tabs{display:flex;justify-content:center;gap:8px}
 .tabs button{min-height:40px;padding:0 16px;border-radius:20px;background:var(--faint);color:rgba(255,255,255,.78);font-size:14px;font-weight:600;white-space:nowrap}
 .tabs button[aria-expanded=true]{background:#fff;color:#111}
+.tabs small:empty{display:none}
 .tabs small{margin-left:5px;font-size:13px;opacity:.6}
 #tray>small{display:block;margin:10px 0 0;text-align:center;font-size:12px;color:var(--dim)}
 #traych{display:flex;gap:8px;margin:8px 0 0;padding:3px;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent)}
